@@ -99,6 +99,7 @@ final class PinnedImageWindow: NSPanel {
     @objc func saveImage() {
         do {
             let url = try ImageExporter.save(capture.cgImage, scale: capture.scale)
+            ImageExporter.revealIfWanted(url)
             HUD.show("Saved", detail: url.lastPathComponent, symbol: "square.and.arrow.down.fill")
         } catch {
             ErrorAlert.saveFailed(error)

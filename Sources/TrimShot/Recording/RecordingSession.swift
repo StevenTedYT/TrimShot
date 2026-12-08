@@ -176,11 +176,13 @@ final class RecordingSession: NSObject, SCStreamOutput, SCStreamDelegate, @unche
 enum RecordingError: LocalizedError {
     case noFrames
     case writerFailed
+    case noDisplay
 
     var errorDescription: String? {
         switch self {
         case .noFrames: return String(localized: "Nothing was recorded.")
         case .writerFailed: return String(localized: "The video file couldn’t be written.")
+        case .noDisplay: return String(localized: "The display to record wasn’t found.")
         }
     }
 }

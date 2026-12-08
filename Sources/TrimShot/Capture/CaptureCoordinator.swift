@@ -99,32 +99,30 @@ final class CaptureCoordinator {
         }
         areaController = nil
 
-        let content = try await ScreenCapturer.content()
-        let ownApps = content.applications.filter { $0.processID == getpid() }
-        let target: RecordingTarget?
+        let source: RecordingSource?
         switch pick {
         case .area(let selection):
-            target = ScreenCapturer.display(for: selection.screen, in: content).map {
-                .display($0, screen: selection.screen, excluding: ownApps, rect: selection.rect)
-            }
+            source = .display(selection.screen, rect: selection.rect)
         case .screen(let screen):
-            target = ScreenCapturer.display(for: screen, in: content).map {
-                .display($0, screen: screen, excluding: ownApps)
-            }
+            source = .display(screen, rect: nil)
         case .window:
+            let content = try await ScreenCapturer.content()
             let picker = WindowPickerController(content: content, hint: String(localized: "Click a window to record · Tab to choose, Return to record · Esc to cancel"))
             windowPicker = picker
             let window: SCWindow? = await withCheckedContinuation { continuation in
                 picker.begin { continuation.resume(returning: $0) }
             }
             windowPicker = nil
-            target = window.map { .window($0) }
+            source = window.map { .window($0) }
         case nil:
-            target = nil
+            source = nil
         }
         restoreFrontApp()
-        guard let target else { return }
-        try await RecordingController.shared.start(target)
+        guard let source else { return }
+        if AppSettings.shared.recordingCountdown {
+            guard await Countdown.run(on: source.screen) else { return }
+        }
+        try await RecordingController.shared.start(source)
     }
 
     // MARK: - Helpers

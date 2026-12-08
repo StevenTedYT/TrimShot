@@ -24,12 +24,21 @@ final class RecordingController: ObservableObject {
         accumulated + (segmentStart.map { Date().timeIntervalSince($0) } ?? 0)
     }
 
-    func start(_ target: RecordingTarget) async throws {
+    func start(_ source: RecordingSource) async throws {
         guard state == .idle else { return }
+        RecordingControlBar.shared.show(on: source.screen)
+        do {
+            try await begin(try await source.target())
+        } catch {
+            RecordingControlBar.shared.hide()
+            throw error
+        }
+    }
+
+    private func begin(_ target: RecordingTarget) async throws {
         let settings = AppSettings.shared
         let folder = try Self.makeProjectFolder(in: settings.recordingDirectory)
-        let microphone = settings.recordMicrophone
-            && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+        let microphone = settings.recordMicrophone && OptionalPermission.microphone.isGranted
         let session = try RecordingSession(target: target, systemAudio: settings.recordSystemAudio,
                                            microphone: microphone, url: folder.appendingPathComponent("raw.mov"))
         session.onStreamStopped = { [weak self] _ in
@@ -64,11 +73,12 @@ final class RecordingController: ObservableObject {
         self.session = nil
         segmentStart = nil
         state = .idle
+        RecordingControlBar.shared.hide()
         Task {
             do {
                 let url = try await session.stop()
                 HUD.show(String(localized: "Recording Saved"), detail: url.deletingLastPathComponent().lastPathComponent)
-                NSWorkspace.shared.activateFileViewerSelecting([url])
+                if AppSettings.shared.showRecordingsInFinder { NSWorkspace.shared.activateFileViewerSelecting([url]) }
             } catch {
                 ErrorAlert.show(String(localized: "The recording couldn’t be saved."), detail: error.localizedDescription)
             }
@@ -82,6 +92,32 @@ final class RecordingController: ObservableObject {
         let folder = directory.appendingPathComponent(name, isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return folder
+    }
+}
+
+enum RecordingSource {
+    case display(NSScreen, rect: CGRect?)
+    case window(SCWindow)
+
+    var screen: NSScreen {
+        switch self {
+        case .display(let screen, _): return screen
+        case .window(let window):
+            let frame = ScreenGeometry.flip(window.frame)
+            return NSScreen.screens.first { $0.frame.intersects(frame) } ?? .underMouse
+        }
+    }
+
+    func target() async throws -> RecordingTarget {
+        switch self {
+        case .window(let window):
+            return .window(window)
+        case .display(let screen, let rect):
+            let content = try await ScreenCapturer.content()
+            guard let display = ScreenCapturer.display(for: screen, in: content) else { throw RecordingError.noDisplay }
+            let ownApps = content.applications.filter { $0.processID == getpid() }
+            return .display(display, screen: screen, excluding: ownApps, rect: rect)
+        }
     }
 }
 

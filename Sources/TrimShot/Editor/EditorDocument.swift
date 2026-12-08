@@ -621,6 +621,7 @@ final class EditorDocument: ObservableObject {
         guard let export = exportData() else { return false }
         do {
             let url = try ImageExporter.save(data: export.data, format: export.format)
+            ImageExporter.revealIfWanted(url)
             markExported()
             fileURL = url
             HUD.show("Saved to \(url.deletingLastPathComponent().lastPathComponent)", detail: url.lastPathComponent,

@@ -37,6 +37,14 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(recordingDirectory.path, forKey: Keys.recordingDirectory) }
     }
 
+    @Published var showScreenshotsInFinder: Bool {
+        didSet { defaults.set(showScreenshotsInFinder, forKey: Keys.showScreenshotsInFinder) }
+    }
+
+    @Published var showRecordingsInFinder: Bool {
+        didSet { defaults.set(showRecordingsInFinder, forKey: Keys.showRecordingsInFinder) }
+    }
+
     @Published var recordSystemAudio: Bool {
         didSet { defaults.set(recordSystemAudio, forKey: Keys.recordSystemAudio) }
     }
@@ -89,6 +97,8 @@ final class AppSettings: ObservableObject {
         static let autoClose = "autoCloseSeconds"
         static let recordingDirectory = "recordingDirectory"
         static let recordSystemAudio = "recordSystemAudio"
+        static let showScreenshotsInFinder = "showScreenshotsInFinder"
+        static let showRecordingsInFinder = "showRecordingsInFinder"
         static let recordMicrophone = "recordMicrophone"
         static let recordingCountdown = "recordingCountdown"
         static let addedRecordHotKey = "addedRecordHotKey"
@@ -110,6 +120,8 @@ final class AppSettings: ObservableObject {
         } else {
             recordingDirectory = Self.defaultDirectory
         }
+        showScreenshotsInFinder = defaults.bool(forKey: Keys.showScreenshotsInFinder)
+        showRecordingsInFinder = defaults.bool(forKey: Keys.showRecordingsInFinder)
         recordSystemAudio = defaults.object(forKey: Keys.recordSystemAudio) as? Bool ?? true
         recordMicrophone = defaults.object(forKey: Keys.recordMicrophone) as? Bool ?? false
         recordingCountdown = defaults.object(forKey: Keys.recordingCountdown) as? Bool ?? true

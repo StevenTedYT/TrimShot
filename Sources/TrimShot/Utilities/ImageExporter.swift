@@ -49,6 +49,11 @@ enum ImageExporter {
         return url
     }
 
+    @MainActor
+    static func revealIfWanted(_ url: URL) {
+        if AppSettings.shared.showScreenshotsInFinder { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+    }
+
     static func write(_ image: CGImage, scale: CGFloat, to url: URL, format: ImageFormat) throws {
         guard let data = encode(image, scale: scale, format: format) else {
             throw NSError(domain: "TrimShot", code: 1, userInfo: [NSLocalizedDescriptionKey: "Could not encode image"])

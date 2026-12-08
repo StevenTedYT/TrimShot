@@ -45,13 +45,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     #if DEBUG
     private func recordTestClipIfRequested() {
         guard let seconds = ProcessInfo.processInfo.environment["TRIMSHOT_RECORD_TEST"].flatMap(Double.init) else { return }
-        Task { @MainActor in
+        _ = Task { @MainActor in
             let screen = NSScreen.main ?? NSScreen.screens[0]
-            let content = try await ScreenCapturer.content()
-            guard let display = ScreenCapturer.display(for: screen, in: content) else { return }
-            let own = content.applications.filter { $0.processID == getpid() }
-            try await RecordingController.shared.start(.display(display, screen: screen, excluding: own))
+            guard await Countdown.run(on: screen) else { return }
+            try await RecordingController.shared.start(.display(screen, rect: nil))
             try await Task.sleep(for: .seconds(seconds / 2))
+            if let path = ProcessInfo.processInfo.environment["TRIMSHOT_BAR_SNAPSHOT"] {
+                await RecordingControlBar.shared.snapshot(to: path)
+            }
             RecordingController.shared.togglePause()
             try await Task.sleep(for: .seconds(1))
             RecordingController.shared.togglePause()
@@ -63,7 +64,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Dev aid: `TRIMSHOT_SETTINGS_SNAPSHOT=/path.png` renders the Settings window to a PNG.
     private func writeSettingsSnapshotIfRequested() {
         guard let path = ProcessInfo.processInfo.environment["TRIMSHOT_SETTINGS_SNAPSHOT"] else { return }
-        SettingsWindowController.shared.show()
+        let pane = ProcessInfo.processInfo.environment["TRIMSHOT_SETTINGS_PANE"].flatMap(Int.init).flatMap(SettingsPane.init)
+        SettingsWindowController.shared.show(pane: pane)
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
             guard let view = SettingsWindowController.shared.window?.contentView?.superview,
                   let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }

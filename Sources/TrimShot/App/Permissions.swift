@@ -1,5 +1,27 @@
+import AVFoundation
 import AppKit
 import ApplicationServices
+
+enum OptionalPermission {
+    case microphone
+
+    var isGranted: Bool { AVCaptureDevice.authorizationStatus(for: mediaType) == .authorized }
+    var isDenied: Bool {
+        let status = AVCaptureDevice.authorizationStatus(for: mediaType)
+        return status == .denied || status == .restricted
+    }
+
+    private var mediaType: AVMediaType { .audio }
+
+    func request() async -> Bool {
+        await AVCaptureDevice.requestAccess(for: mediaType)
+    }
+
+    @MainActor
+    func openSettings() {
+        Permissions.open("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
+    }
+}
 
 @MainActor
 enum Permissions {
@@ -43,7 +65,7 @@ enum Permissions {
         }
     }
 
-    private static func open(_ string: String) {
+    static func open(_ string: String) {
         if let url = URL(string: string) { NSWorkspace.shared.open(url) }
     }
 }

@@ -39,20 +39,24 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 }
 
 enum SettingsPane: Int, CaseIterable {
-    case general, shortcuts, permissions
+    case general, screenshot, recording, shortcuts, permissions
 
     var title: String {
         switch self {
-        case .general: return "General"
-        case .shortcuts: return "Shortcuts"
-        case .permissions: return "Permissions"
+        case .general: return String(localized: "General")
+        case .screenshot: return String(localized: "Screenshot")
+        case .shortcuts: return String(localized: "Shortcuts")
+        case .recording: return String(localized: "Recording")
+        case .permissions: return String(localized: "Permissions")
         }
     }
 
     var symbol: String {
         switch self {
         case .general: return "gearshape"
+        case .screenshot: return "camera.viewfinder"
         case .shortcuts: return "keyboard"
+        case .recording: return "record.circle"
         case .permissions: return "hand.raised"
         }
     }
@@ -85,7 +89,9 @@ private final class SettingsTabViewController: NSTabViewController {
     private static func view(for pane: SettingsPane) -> AnyView {
         switch pane {
         case .general: return AnyView(GeneralSettingsView())
+        case .screenshot: return AnyView(ScreenshotSettingsView())
         case .shortcuts: return AnyView(ShortcutsSettingsView())
+        case .recording: return AnyView(RecordingSettingsView())
         case .permissions: return AnyView(PermissionsSettingsView())
         }
     }
@@ -101,7 +107,6 @@ private extension View {
 }
 
 struct GeneralSettingsView: View {
-    @ObservedObject private var settings = AppSettings.shared
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var launchNeedsApproval = LaunchAtLogin.needsApproval
 
@@ -126,7 +131,33 @@ struct GeneralSettingsView: View {
                     Button("Open Login Items Settings…") { LaunchAtLogin.openLoginItemsSettings() }
                 }
             }
+        }
+        .settingsPane()
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            refreshLaunchAtLogin()
+        }
+    }
 
+    private func refreshLaunchAtLogin() {
+        launchAtLogin = LaunchAtLogin.isEnabled
+        launchNeedsApproval = LaunchAtLogin.needsApproval
+    }
+
+    private func setLaunchAtLogin(_ enabled: Bool) {
+        let ok = LaunchAtLogin.setEnabled(enabled)
+        refreshLaunchAtLogin()
+        if !ok {
+            ErrorAlert.show("TrimShot couldn’t change its login item.",
+                            detail: "Change it in System Settings › General › Login Items.")
+        }
+    }
+}
+
+struct ScreenshotSettingsView: View {
+    @ObservedObject private var settings = AppSettings.shared
+
+    var body: some View {
+        Form {
             Section("Saving") {
                 LabeledContent("Save to") {
                     HStack {
@@ -140,6 +171,7 @@ struct GeneralSettingsView: View {
                 Picker("Format", selection: $settings.imageFormat) {
                     ForEach(ImageFormat.allCases) { Text($0.label).tag($0) }
                 }
+                Toggle("Show in Finder after saving", isOn: $settings.showScreenshotsInFinder)
                 Button("Reset to Downloads") { settings.saveDirectory = AppSettings.defaultDirectory }
             }
 
@@ -161,34 +193,104 @@ struct GeneralSettingsView: View {
             }
         }
         .settingsPane()
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            refreshLaunchAtLogin()
-        }
-    }
-
-    private func refreshLaunchAtLogin() {
-        launchAtLogin = LaunchAtLogin.isEnabled
-        launchNeedsApproval = LaunchAtLogin.needsApproval
-    }
-
-    private func setLaunchAtLogin(_ enabled: Bool) {
-        let ok = LaunchAtLogin.setEnabled(enabled)
-        refreshLaunchAtLogin()
-        if !ok {
-            ErrorAlert.show("TrimShot couldn’t change its login item.",
-                            detail: "Change it in System Settings › General › Login Items.")
-        }
     }
 
     private func chooseFolder() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.canCreateDirectories = true
-        panel.directoryURL = settings.saveDirectory
-        panel.prompt = "Choose"
-        if panel.runModal() == .OK, let url = panel.url {
-            settings.saveDirectory = url
+        if let url = pickFolder(from: settings.saveDirectory) { settings.saveDirectory = url }
+    }
+}
+
+@MainActor
+private func pickFolder(from directory: URL) -> URL? {
+    let panel = NSOpenPanel()
+    panel.canChooseDirectories = true
+    panel.canChooseFiles = false
+    panel.canCreateDirectories = true
+    panel.directoryURL = directory
+    panel.prompt = String(localized: "Choose")
+    return panel.runModal() == .OK ? panel.url : nil
+}
+
+struct RecordingSettingsView: View {
+    @ObservedObject private var settings = AppSettings.shared
+
+    var body: some View {
+        Form {
+            Section("Saving") {
+                LabeledContent("Save to") {
+                    HStack {
+                        Text(settings.recordingDirectory.path(percentEncoded: false))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .foregroundStyle(.secondary)
+                        Button("Choose…") {
+                            if let url = pickFolder(from: settings.recordingDirectory) { settings.recordingDirectory = url }
+                        }
+                    }
+                }
+                Toggle("Show in Finder after recording", isOn: $settings.showRecordingsInFinder)
+                Button("Reset to Downloads") { settings.recordingDirectory = AppSettings.defaultDirectory }
+            }
+
+            Section("Audio") {
+                Toggle("Record system audio", isOn: $settings.recordSystemAudio)
+                PermissionToggle("Record microphone", permission: .microphone, isOn: $settings.recordMicrophone)
+            }
+
+            Section {
+                Toggle("Count down 3 seconds before recording", isOn: $settings.recordingCountdown)
+            } footer: {
+                Text("Press \(CaptureAction.recordScreen.hotKey?.display ?? "the Record Screen shortcut") again or click the menu bar icon to stop.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .settingsPane()
+    }
+}
+
+struct PermissionToggle: View {
+    let title: LocalizedStringKey
+    let permission: OptionalPermission
+    @Binding var isOn: Bool
+    @State private var denied: Bool
+
+    init(_ title: LocalizedStringKey, permission: OptionalPermission, isOn: Binding<Bool>) {
+        self.title = title
+        self.permission = permission
+        _isOn = isOn
+        _denied = State(initialValue: permission.isDenied)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Toggle(title, isOn: Binding(get: { isOn && !denied }, set: setOn))
+                .disabled(denied)
+            if denied {
+                HStack(spacing: 4) {
+                    Text("Access is turned off.")
+                    Button("Open System Settings…") { permission.openSettings() }
+                        .buttonStyle(.link)
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            denied = permission.isDenied
+        }
+    }
+
+    private func setOn(_ value: Bool) {
+        guard value, !permission.isGranted else {
+            isOn = value
+            return
+        }
+        Task { @MainActor in
+            let granted = await permission.request()
+            isOn = granted
+            denied = permission.isDenied
         }
     }
 }
@@ -292,6 +394,7 @@ struct ShortcutsSettingsView: View {
 struct PermissionsSettingsView: View {
     @State private var screenRecording = Permissions.hasScreenRecording
     @State private var accessibility = Permissions.hasAccessibility
+    @State private var microphone = OptionalPermission.microphone.isGranted
 
     var body: some View {
         Form {
@@ -304,12 +407,19 @@ struct PermissionsSettingsView: View {
                     Permissions.requestAccessibility()
                     Permissions.openAccessibilitySettings()
                 }
+                permissionRow("Microphone", granted: microphone, note: "Only to record your voice with the screen") {
+                    Task { @MainActor in
+                        if !(await OptionalPermission.microphone.request()) { OptionalPermission.microphone.openSettings() }
+                        microphone = OptionalPermission.microphone.isGranted
+                    }
+                }
             }
         }
         .settingsPane()
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             screenRecording = Permissions.hasScreenRecording
             accessibility = Permissions.hasAccessibility
+            microphone = OptionalPermission.microphone.isGranted
         }
     }
 

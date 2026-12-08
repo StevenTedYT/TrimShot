@@ -147,6 +147,7 @@ final class QuickAccessItem {
     private func save() {
         do {
             let url = try ImageExporter.save(capture.cgImage, scale: capture.scale)
+            ImageExporter.revealIfWanted(url)
             isHandled = true
             HUD.show("Saved to \(url.deletingLastPathComponent().lastPathComponent)", detail: url.lastPathComponent,
                      symbol: "square.and.arrow.down.fill")
