@@ -133,3 +133,34 @@ extension Array where Element == ZoomSegment {
         return segment.id
     }
 }
+
+enum KeystrokeOverlay {
+    static let hold = 1.5
+    static let fade = 0.3
+    static let groupGap = 1.0
+    static let maxKeys = 16
+
+    static func label(at time: Double, keys: [InputEvent]) -> (text: String, opacity: Double)? {
+        guard let lastIndex = keys.lastIndex(where: { $0.time <= time }) else { return nil }
+        let age = time - keys[lastIndex].time
+        guard age < hold + fade else { return nil }
+        var firstIndex = lastIndex
+        while firstIndex > 0, lastIndex - firstIndex + 1 < maxKeys,
+              keys[firstIndex].time - keys[firstIndex - 1].time <= groupGap {
+            firstIndex -= 1
+        }
+        var text = ""
+        for event in keys[firstIndex...lastIndex] {
+            guard let key = event.key else { continue }
+            let isPlain = key.count == 1 && !"↩⌤⇥␣⌫⌦⎋←→↑↓↖↘⇞⇟".contains(key)
+            if isPlain, let last = text.last, last != " " {
+                text += key
+            } else {
+                text += (text.isEmpty ? "" : " ") + key
+            }
+        }
+        guard !text.isEmpty else { return nil }
+        let opacity = age <= hold ? 1 : max(0, 1 - (age - hold) / fade)
+        return (text.trimmingCharacters(in: .whitespaces), opacity)
+    }
+}

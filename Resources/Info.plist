@@ -52,6 +52,8 @@
     <true/>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSCameraUsageDescription</key>
+    <string>TrimShot shows your camera in a bubble in recordings when you turn it on.</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>TrimShot records your voice with your screen when you turn on the microphone.</string>
     <key>NSPrincipalClass</key>

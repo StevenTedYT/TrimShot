@@ -7,11 +7,12 @@ import Foundation
 final class VideoEditorDocument: ObservableObject {
     let folder: URL
     let player = AVPlayer()
-    let asset: AVURLAsset
+    let asset: AVAsset
     let duration: Double
     let composer: FrameComposer
     let events: RecordingEvents
     let trackID: CMPersistentTrackID
+    let webcamTrackID: CMPersistentTrackID?
     let assetDuration: CMTime
     private let previewSize: CGSize
 
@@ -39,24 +40,57 @@ final class VideoEditorDocument: ObservableObject {
     private var saveWork: DispatchWorkItem?
 
     var trimEnd: Double { edits.end(duration: duration) }
-    var videoURL: URL { asset.url }
+    var hasWebcam: Bool { webcamTrackID != nil }
+    var hasKeystrokes: Bool { events.events.contains { $0.kind == .key } }
 
     static func load(folder: URL) async throws -> VideoEditorDocument {
-        let asset = AVURLAsset(url: folder.appendingPathComponent("raw.mov"))
-        guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw RecordingError.noFrames }
+        let raw = AVURLAsset(url: folder.appendingPathComponent("raw.mov"))
+        guard let track = try await raw.loadTracks(withMediaType: .video).first else { throw RecordingError.noFrames }
         let size = try await track.load(.naturalSize)
-        let duration = try await asset.load(.duration)
+        let duration = try await raw.load(.duration)
         let events = (try? RecordingEvents.load(from: folder))
             ?? RecordingEvents(captureRect: CGRect(x: 0, y: 0, width: size.width / 2, height: size.height / 2))
-        return VideoEditorDocument(folder: folder, asset: asset, trackID: track.trackID, sourceSize: size,
-                                   duration: duration, events: events)
+
+        let composition = AVMutableComposition()
+        let whole = CMTimeRange(start: .zero, duration: duration)
+        guard let video = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
+        else { throw RecordingError.noFrames }
+        try video.insertTimeRange(whole, of: track, at: .zero)
+        for audio in try await raw.loadTracks(withMediaType: .audio) {
+            let range = try await audio.load(.timeRange)
+            try composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)?
+                .insertTimeRange(range, of: audio, at: range.start)
+        }
+        var webcamTrackID: CMPersistentTrackID?
+        let webcamURL = folder.appendingPathComponent(WebcamRecorder.fileName)
+        if let start = events.webcamStart, FileManager.default.fileExists(atPath: webcamURL.path) {
+            let webcam = AVURLAsset(url: webcamURL)
+            if let webcamTrack = try? await webcam.loadTracks(withMediaType: .video).first,
+               let webcamDuration = try? await webcam.load(.duration) {
+                let at = CMTime(seconds: start, preferredTimescale: 600)
+                let length = CMTimeMinimum(webcamDuration, CMTimeSubtract(duration, at))
+                if length > .zero, let target = composition.addMutableTrack(withMediaType: .video,
+                                                                          preferredTrackID: kCMPersistentTrackID_Invalid) {
+                    try? target.insertTimeRange(CMTimeRange(start: .zero, duration: length), of: webcamTrack, at: at)
+                    webcamTrackID = target.trackID
+                }
+            }
+        }
+        return VideoEditorDocument(folder: folder, asset: composition, trackID: video.trackID, webcamTrackID: webcamTrackID,
+                                   sourceSize: size, duration: duration, events: events)
     }
 
-    private init(folder: URL, asset: AVURLAsset, trackID: CMPersistentTrackID, sourceSize: CGSize,
-                 duration: CMTime, events: RecordingEvents) {
+    func videoComposition(renderSize: CGSize) -> AVVideoComposition {
+        composer.videoComposition(trackID: trackID, webcamTrackID: webcamTrackID, duration: assetDuration,
+                                  renderSize: renderSize)
+    }
+
+    private init(folder: URL, asset: AVAsset, trackID: CMPersistentTrackID, webcamTrackID: CMPersistentTrackID?,
+                 sourceSize: CGSize, duration: CMTime, events: RecordingEvents) {
         self.folder = folder
         self.asset = asset
         self.trackID = trackID
+        self.webcamTrackID = webcamTrackID
         self.events = events
         assetDuration = duration
         self.duration = duration.seconds
@@ -73,7 +107,8 @@ final class VideoEditorDocument: ObservableObject {
         previewSize = CGSize(width: sourceSize.width * fit, height: sourceSize.height * fit)
 
         let item = AVPlayerItem(asset: asset)
-        item.videoComposition = composer.videoComposition(trackID: trackID, duration: duration, renderSize: previewSize)
+        item.videoComposition = composer.videoComposition(trackID: trackID, webcamTrackID: webcamTrackID,
+                                                          duration: duration, renderSize: previewSize)
         player.replaceCurrentItem(with: item)
         player.actionAtItemEnd = .pause
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 30), queue: .main) { [weak self] time in
@@ -206,8 +241,7 @@ final class VideoEditorDocument: ObservableObject {
     }
 
     private func refreshPreview() {
-        player.currentItem?.videoComposition = composer.videoComposition(trackID: trackID, duration: assetDuration,
-                                                                         renderSize: previewSize)
+        player.currentItem?.videoComposition = videoComposition(renderSize: previewSize)
     }
 
     private func scheduleSave() {

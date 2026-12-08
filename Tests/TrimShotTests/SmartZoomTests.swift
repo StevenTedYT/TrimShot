@@ -105,3 +105,34 @@ final class SmartZoomTests: XCTestCase {
         XCTAssertNil(zooms.insertZoom(at: 9.8, duration: 10))
     }
 }
+
+final class KeystrokeOverlayTests: XCTestCase {
+    private func key(_ t: Double, _ k: String) -> InputEvent {
+        InputEvent(time: t, kind: .key, x: 0, y: 0, key: k)
+    }
+
+    func testTypedCharactersAreJoined() {
+        let keys = [key(1, "h"), key(1.2, "i")]
+        XCTAssertEqual(KeystrokeOverlay.label(at: 1.3, keys: keys)?.text, "hi")
+    }
+
+    func testShortcutsAreSeparated() {
+        let keys = [key(1, "a"), key(1.2, "⌘C"), key(1.4, "↩")]
+        XCTAssertEqual(KeystrokeOverlay.label(at: 1.5, keys: keys)?.text, "a ⌘C ↩")
+    }
+
+    func testOldKeysStartANewGroup() {
+        let keys = [key(1, "a"), key(5, "b")]
+        XCTAssertEqual(KeystrokeOverlay.label(at: 5.1, keys: keys)?.text, "b")
+    }
+
+    func testLabelFadesThenDisappears() {
+        let keys = [key(1, "a")]
+        XCTAssertEqual(KeystrokeOverlay.label(at: 2, keys: keys)?.opacity, 1)
+        let fading = KeystrokeOverlay.label(at: 2.65, keys: keys)!.opacity
+        XCTAssertGreaterThan(fading, 0)
+        XCTAssertLessThan(fading, 1)
+        XCTAssertNil(KeystrokeOverlay.label(at: 3, keys: keys))
+        XCTAssertNil(KeystrokeOverlay.label(at: 0.5, keys: keys))
+    }
+}

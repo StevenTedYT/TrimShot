@@ -45,8 +45,7 @@ enum VideoExporter {
             guard let session = AVAssetExportSession(asset: doc.asset, presetName: preset) else {
                 throw RecordingError.writerFailed
             }
-            session.videoComposition = doc.composer.videoComposition(trackID: doc.trackID, duration: doc.assetDuration,
-                                                                     renderSize: doc.composer.sourceSize)
+            session.videoComposition = doc.videoComposition(renderSize: doc.composer.sourceSize)
             session.timeRange = range
             let watcher = Task { @MainActor in
                 for await state in session.states(updateInterval: 0.1) {
@@ -67,8 +66,7 @@ enum VideoExporter {
         let source = doc.composer.sourceSize
         let fit = min(1, gifMaxWidth / source.width)
         let generator = AVAssetImageGenerator(asset: doc.asset)
-        generator.videoComposition = doc.composer.videoComposition(
-            trackID: doc.trackID, duration: doc.assetDuration,
+        generator.videoComposition = doc.videoComposition(
             renderSize: CGSize(width: source.width * fit, height: source.height * fit))
         generator.requestedTimeToleranceBefore = .zero
         generator.requestedTimeToleranceAfter = .zero

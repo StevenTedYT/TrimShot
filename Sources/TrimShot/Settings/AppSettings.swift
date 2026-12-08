@@ -57,6 +57,10 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(videoFormat.rawValue, forKey: Keys.videoFormat) }
     }
 
+    @Published var recordCamera: Bool {
+        didSet { defaults.set(recordCamera, forKey: Keys.recordCamera) }
+    }
+
     @Published var recordKeystrokes: Bool {
         didSet { defaults.set(recordKeystrokes, forKey: Keys.recordKeystrokes) }
     }
@@ -110,6 +114,7 @@ final class AppSettings: ObservableObject {
         static let recordMicrophone = "recordMicrophone"
         static let recordingCountdown = "recordingCountdown"
         static let recordKeystrokes = "recordKeystrokes"
+        static let recordCamera = "recordCamera"
         static let videoFormat = "videoFormat"
         static let addedRecordHotKey = "addedRecordHotKey"
     }
@@ -135,6 +140,7 @@ final class AppSettings: ObservableObject {
         recordSystemAudio = defaults.object(forKey: Keys.recordSystemAudio) as? Bool ?? true
         recordMicrophone = defaults.object(forKey: Keys.recordMicrophone) as? Bool ?? false
         videoFormat = VideoFormat(rawValue: defaults.string(forKey: Keys.videoFormat) ?? "") ?? .mp4
+        recordCamera = defaults.bool(forKey: Keys.recordCamera)
         recordKeystrokes = defaults.bool(forKey: Keys.recordKeystrokes)
         recordingCountdown = defaults.object(forKey: Keys.recordingCountdown) as? Bool ?? true
         imageFormat = ImageFormat(rawValue: defaults.string(forKey: Keys.imageFormat) ?? "") ?? .png

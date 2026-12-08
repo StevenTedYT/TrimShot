@@ -349,6 +349,27 @@ struct VideoInspector: View {
                 Slider(value: $doc.edits.shadow, in: 0...1) { Text("Shadow") }
             }
 
+            if doc.hasWebcam {
+                Section("Camera") {
+                    Toggle("Show camera", isOn: $doc.edits.showsWebcam)
+                    Picker("Position", selection: $doc.edits.webcamCorner) {
+                        Text("Top left").tag(Corner.topLeading)
+                        Text("Top right").tag(Corner.topTrailing)
+                        Text("Bottom left").tag(Corner.bottomLeading)
+                        Text("Bottom right").tag(Corner.bottomTrailing)
+                    }
+                    .disabled(!doc.edits.showsWebcam)
+                    Slider(value: $doc.edits.webcamSize, in: 0.12...0.4) { Text("Size") }
+                        .disabled(!doc.edits.showsWebcam)
+                }
+            }
+
+            if doc.hasKeystrokes {
+                Section("Keyboard") {
+                    Toggle("Show keystrokes", isOn: $doc.edits.showsKeystrokes)
+                }
+            }
+
             Section("Cursor") {
                 Toggle("Show cursor", isOn: $doc.edits.showsCursor)
                 Slider(value: $doc.edits.cursorScale, in: 0.5...3) { Text("Size") }

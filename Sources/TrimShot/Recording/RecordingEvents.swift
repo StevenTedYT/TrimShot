@@ -21,6 +21,7 @@ struct RecordingEvents: Codable, Equatable {
 
     var captureRect: CGRect
     var events: [InputEvent] = []
+    var webcamStart: Double?
 
     func save(in folder: URL) throws {
         let data = try JSONEncoder().encode(self)

@@ -241,6 +241,17 @@ struct RecordingSettingsView: View {
             }
 
             Section {
+                PermissionToggle("Record camera", permission: .camera, isOn: $settings.recordCamera)
+            } header: {
+                Text("Camera")
+            } footer: {
+                Text("Shows a bubble while you record. Its position and size can be changed in the editor.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Section {
                 PermissionToggle("Record keystrokes", permission: .inputMonitoring, isOn: $settings.recordKeystrokes)
             } header: {
                 Text("Keyboard")
@@ -410,6 +421,7 @@ struct PermissionsSettingsView: View {
     @State private var accessibility = Permissions.hasAccessibility
     @State private var microphone = OptionalPermission.microphone.isGranted
     @State private var inputMonitoring = OptionalPermission.inputMonitoring.isGranted
+    @State private var camera = OptionalPermission.camera.isGranted
 
     var body: some View {
         Form {
@@ -424,6 +436,8 @@ struct PermissionsSettingsView: View {
                 }
                 optionalRow("Microphone", permission: .microphone, granted: $microphone,
                             note: "Only to record your voice with the screen")
+                optionalRow("Camera", permission: .camera, granted: $camera,
+                            note: "Only to show you in a bubble in recordings")
                 optionalRow("Input Monitoring", permission: .inputMonitoring, granted: $inputMonitoring,
                             note: "Only to show the keys you press in recordings")
             }
@@ -434,6 +448,7 @@ struct PermissionsSettingsView: View {
             accessibility = Permissions.hasAccessibility
             microphone = OptionalPermission.microphone.isGranted
             inputMonitoring = OptionalPermission.inputMonitoring.isGranted
+            camera = OptionalPermission.camera.isGranted
         }
     }
 

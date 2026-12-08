@@ -13,6 +13,8 @@ final class FrameComposer: @unchecked Sendable {
     private var cursorPath: CursorPath
     private let clickTimes: [(time: Double, point: CGPoint)]
     private let cursor: (image: CIImage, hotSpot: CGPoint, pointSize: CGSize)
+    private let keys: [InputEvent]
+    private var keyImages: [String: CIImage] = [:]
 
     static let clickDuration = 0.45
 
@@ -24,6 +26,7 @@ final class FrameComposer: @unchecked Sendable {
         pixelsPerPoint = captureRect.width > 0 ? sourceSize.width / captureRect.width : 2
         cursorPath = CursorPath(events: events, duration: duration, smoothing: edits.cursorSmoothing)
         clickTimes = events.filter { $0.kind == .down }.map { ($0.time, CGPoint(x: $0.x, y: $0.y)) }
+        keys = events.filter { $0.kind == .key }.sorted { $0.time < $1.time }
         let arrow = NSCursor.arrow
         var rect = CGRect(origin: .zero, size: arrow.image.size)
         let cg = arrow.image.cgImage(forProposedRect: &rect, context: nil, hints: nil)
@@ -39,7 +42,7 @@ final class FrameComposer: @unchecked Sendable {
         edits = newEdits
     }
 
-    func render(_ source: CIImage, time: Double, outputSize: CGSize) -> CIImage {
+    func render(_ source: CIImage, webcam: CIImage? = nil, time: Double, outputSize: CGSize) -> CIImage {
         lock.lock()
         let edits = edits
         let path = cursorPath
@@ -90,7 +93,92 @@ final class FrameComposer: @unchecked Sendable {
                 .transformed(by: CGAffineTransform(translationX: 0, y: -shortSide * 0.012 * edits.shadow))
             result = shadow.composited(over: result)
         }
-        return rounded.composited(over: result).cropped(to: canvas)
+        result = rounded.composited(over: result)
+        if edits.showsKeystrokes, let label = KeystrokeOverlay.label(at: time, keys: keys) {
+            result = keystrokeImage(label.text, opacity: label.opacity, canvas: canvas).composited(over: result)
+        }
+        if edits.showsWebcam, let webcam {
+            result = webcamBubble(webcam, edits: edits, canvas: canvas).composited(over: result)
+        }
+        return result.cropped(to: canvas)
+    }
+
+    private func webcamBubble(_ frame: CIImage, edits: RecordingEdits, canvas: CGRect) -> CIImage {
+        let shortSide = min(canvas.width, canvas.height)
+        let diameter = shortSide * edits.webcamSize
+        let margin = shortSide * 0.04
+        let side = min(frame.extent.width, frame.extent.height)
+        let square = frame.cropped(to: CGRect(x: frame.extent.midX - side / 2, y: frame.extent.midY - side / 2,
+                                              width: side, height: side))
+        let scale = diameter / side
+        let x = edits.webcamCorner.isLeading ? canvas.minX + margin : canvas.maxX - margin - diameter
+        let y = edits.webcamCorner.isTop ? canvas.maxY - margin - diameter : canvas.minY + margin
+        let bubble = CGRect(x: x, y: y, width: diameter, height: diameter)
+        let placed = square
+            .transformed(by: CGAffineTransform(translationX: -square.extent.midX, y: -square.extent.midY))
+            .transformed(by: CGAffineTransform(scaleX: -scale, y: scale))
+            .transformed(by: CGAffineTransform(translationX: bubble.midX, y: bubble.midY))
+        let mask = roundedRect(bubble, radius: diameter / 2, color: .white)
+        let circle = placed.applyingFilter("CIBlendWithMask", parameters: [
+            kCIInputBackgroundImageKey: CIImage.empty(),
+            kCIInputMaskImageKey: mask,
+        ])
+        let border = CIFilter.roundedRectangleStrokeGenerator()
+        border.extent = bubble
+        border.radius = Float(diameter / 2)
+        border.width = Float(max(2, diameter * 0.025))
+        border.color = CIColor(red: 1, green: 1, blue: 1, alpha: 0.9)
+        let blur = diameter * 0.06
+        let shadow = roundedRect(bubble, radius: diameter / 2, color: CIColor(red: 0, green: 0, blue: 0, alpha: 0.35))
+            .clampedToExtent()
+            .applyingGaussianBlur(sigma: blur)
+            .cropped(to: bubble.insetBy(dx: -blur * 3, dy: -blur * 3))
+            .transformed(by: CGAffineTransform(translationX: 0, y: -diameter * 0.03))
+        return (border.outputImage ?? .empty()).composited(over: circle.composited(over: shadow))
+    }
+
+    private func keystrokeImage(_ text: String, opacity: Double, canvas: CGRect) -> CIImage {
+        let shortSide = min(canvas.width, canvas.height)
+        let fontSize = (shortSide * 0.04).rounded()
+        let cacheKey = "\(fontSize)|\(text)"
+        lock.lock()
+        var image = keyImages[cacheKey]
+        lock.unlock()
+        if image == nil {
+            image = Self.renderLabel(text, fontSize: fontSize)
+            lock.lock()
+            if keyImages.count > 200 { keyImages.removeAll() }
+            keyImages[cacheKey] = image
+            lock.unlock()
+        }
+        guard let label = image else { return .empty() }
+        let origin = CGPoint(x: canvas.midX - label.extent.width / 2, y: canvas.minY + shortSide * 0.07)
+        return label
+            .transformed(by: CGAffineTransform(translationX: origin.x, y: origin.y))
+            .applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: opacity)])
+    }
+
+    private static func renderLabel(_ text: String, fontSize: CGFloat) -> CIImage? {
+        let attributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: fontSize, weight: .semibold),
+            .foregroundColor: NSColor.white,
+        ]
+        let string = NSAttributedString(string: text, attributes: attributes)
+        let textSize = string.size()
+        let padH = fontSize * 0.7, padV = fontSize * 0.4
+        let size = CGSize(width: ceil(textSize.width + padH * 2), height: ceil(textSize.height + padV * 2))
+        guard let context = CGContext(data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        let rect = CGRect(origin: .zero, size: size)
+        context.addPath(CGPath(roundedRect: rect, cornerWidth: size.height * 0.3, cornerHeight: size.height * 0.3, transform: nil))
+        context.setFillColor(CGColor(gray: 0, alpha: 0.72))
+        context.fillPath()
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(cgContext: context, flipped: false)
+        string.draw(at: CGPoint(x: padH, y: padV))
+        NSGraphicsContext.restoreGraphicsState()
+        return context.makeImage().map { CIImage(cgImage: $0) }
     }
 
     private func cursorImage(at normalized: CGPoint, scale: Double) -> CIImage {
@@ -149,13 +237,15 @@ final class RecordingInstruction: NSObject, AVVideoCompositionInstructionProtoco
     let requiredSourceTrackIDs: [NSValue]?
     let passthroughTrackID = kCMPersistentTrackID_Invalid
     let trackID: CMPersistentTrackID
+    let webcamTrackID: CMPersistentTrackID?
     let composer: FrameComposer
 
-    init(timeRange: CMTimeRange, trackID: CMPersistentTrackID, composer: FrameComposer) {
+    init(timeRange: CMTimeRange, trackID: CMPersistentTrackID, webcamTrackID: CMPersistentTrackID?, composer: FrameComposer) {
         self.timeRange = timeRange
         self.trackID = trackID
+        self.webcamTrackID = webcamTrackID
         self.composer = composer
-        requiredSourceTrackIDs = [NSNumber(value: trackID)]
+        requiredSourceTrackIDs = [trackID, webcamTrackID].compactMap { $0 }.map { NSNumber(value: $0) }
     }
 }
 
@@ -180,7 +270,8 @@ final class RecordingCompositor: NSObject, AVVideoCompositing, @unchecked Sendab
             return
         }
         let size = request.renderContext.size
-        let image = instruction.composer.render(CIImage(cvPixelBuffer: source),
+        let webcam = instruction.webcamTrackID.flatMap { request.sourceFrame(byTrackID: $0) }.map { CIImage(cvPixelBuffer: $0) }
+        let image = instruction.composer.render(CIImage(cvPixelBuffer: source), webcam: webcam,
                                                 time: request.compositionTime.seconds, outputSize: size)
         context.render(image, to: output, bounds: CGRect(origin: .zero, size: size), colorSpace: colorSpace)
         request.finish(withComposedVideoFrame: output)
@@ -188,13 +279,15 @@ final class RecordingCompositor: NSObject, AVVideoCompositing, @unchecked Sendab
 }
 
 extension FrameComposer {
-    func videoComposition(trackID: CMPersistentTrackID, duration: CMTime, renderSize: CGSize) -> AVVideoComposition {
+    func videoComposition(trackID: CMPersistentTrackID, webcamTrackID: CMPersistentTrackID?, duration: CMTime,
+                          renderSize: CGSize) -> AVVideoComposition {
         var configuration = AVVideoComposition.Configuration()
         configuration.customVideoCompositorClass = RecordingCompositor.self
         configuration.frameDuration = CMTime(value: 1, timescale: 60)
         configuration.renderSize = CGSize(width: Int(renderSize.width) & ~1, height: Int(renderSize.height) & ~1)
         configuration.instructions = [RecordingInstruction(timeRange: CMTimeRange(start: .zero, duration: duration),
-                                                           trackID: trackID, composer: self)]
+                                                           trackID: trackID, webcamTrackID: webcamTrackID,
+                                                           composer: self)]
         return AVVideoComposition(configuration: configuration)
     }
 }

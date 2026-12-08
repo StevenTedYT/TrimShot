@@ -16,6 +16,9 @@ final class RecordingController: ObservableObject {
 
     private var session: RecordingSession?
     private var inputRecorder: InputEventRecorder?
+    private var webcam: WebcamRecorder?
+    private let bubble = WebcamBubble()
+    private var webcamStart: Double?
     private var accumulated: TimeInterval = 0
     private var segmentStart: Date?
 
@@ -28,10 +31,24 @@ final class RecordingController: ObservableObject {
     func start(_ source: RecordingSource) async throws {
         guard state == .idle else { return }
         RecordingControlBar.shared.show(on: source.screen)
+        webcamStart = nil
+        if AppSettings.shared.recordCamera && OptionalPermission.camera.isGranted {
+            webcam = WebcamRecorder { [weak self] in
+                let time = self?.session?.mediaTime(atHostTime: RecordingSession.now)?.seconds
+                Task { @MainActor in self?.webcamStart = time ?? 0 }
+            }
+            if let webcam {
+                await Task.detached { webcam.session.startRunning() }.value
+                bubble.show(session: webcam.session, on: source.screen)
+            }
+        }
         do {
             try await begin(try await source.target(), captureRect: source.captureRect)
         } catch {
             RecordingControlBar.shared.hide()
+            bubble.hide()
+            webcam?.session.stopRunning()
+            webcam = nil
             throw error
         }
     }
@@ -52,6 +69,7 @@ final class RecordingController: ObservableObject {
         }
         recorder.start(recordKeys: settings.recordKeystrokes && OptionalPermission.inputMonitoring.isGranted)
         inputRecorder = recorder
+        webcam?.start(to: folder.appendingPathComponent(WebcamRecorder.fileName))
         accumulated = 0
         segmentStart = Date()
         state = .recording
@@ -62,11 +80,13 @@ final class RecordingController: ObservableObject {
         switch state {
         case .recording:
             session.pause()
+            webcam?.pause()
             accumulated = elapsed
             segmentStart = nil
             state = .paused
         case .paused:
             session.resume()
+            webcam?.resume()
             segmentStart = Date()
             state = .recording
         case .idle:
@@ -80,14 +100,19 @@ final class RecordingController: ObservableObject {
         let recorder = inputRecorder
         inputRecorder = nil
         recorder?.stop()
+        let webcam = webcam
+        self.webcam = nil
         segmentStart = nil
         state = .idle
         RecordingControlBar.shared.hide()
+        bubble.hide()
         Task {
             do {
                 let url = try await session.stop()
+                await webcam?.stop()
                 if let recorder {
-                    try RecordingEvents(captureRect: recorder.captureRect, events: recorder.events)
+                    try RecordingEvents(captureRect: recorder.captureRect, events: recorder.events,
+                                        webcamStart: webcam == nil ? nil : webcamStart ?? 0)
                         .save(in: url.deletingLastPathComponent())
                 }
                 if AppSettings.shared.showRecordingsInFinder { NSWorkspace.shared.activateFileViewerSelecting([url]) }

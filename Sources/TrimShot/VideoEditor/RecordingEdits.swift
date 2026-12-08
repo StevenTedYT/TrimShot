@@ -31,6 +31,17 @@ struct BackgroundStyle: Codable, Equatable, Hashable {
     ]
 }
 
+enum Corner: String, Codable, CaseIterable, Identifiable {
+    case topLeading
+    case topTrailing
+    case bottomLeading
+    case bottomTrailing
+
+    var id: String { rawValue }
+    var isTop: Bool { self == .topLeading || self == .topTrailing }
+    var isLeading: Bool { self == .topLeading || self == .bottomLeading }
+}
+
 struct RecordingEdits: Codable, Equatable {
     static let fileName = "project.json"
     static let minimumLength = 0.5
@@ -47,6 +58,10 @@ struct RecordingEdits: Codable, Equatable {
     var showsClicks = true
     var zooms: [ZoomSegment] = []
     var autoZoomApplied = false
+    var showsKeystrokes = true
+    var showsWebcam = true
+    var webcamCorner = Corner.bottomTrailing
+    var webcamSize = 0.24
 
     func end(duration: Double) -> Double { min(trimEnd ?? duration, duration) }
 
@@ -88,6 +103,10 @@ extension RecordingEdits {
         showsClicks = try c.decodeIfPresent(Bool.self, forKey: .showsClicks) ?? d.showsClicks
         zooms = try c.decodeIfPresent([ZoomSegment].self, forKey: .zooms) ?? d.zooms
         autoZoomApplied = try c.decodeIfPresent(Bool.self, forKey: .autoZoomApplied) ?? d.autoZoomApplied
+        showsKeystrokes = try c.decodeIfPresent(Bool.self, forKey: .showsKeystrokes) ?? d.showsKeystrokes
+        showsWebcam = try c.decodeIfPresent(Bool.self, forKey: .showsWebcam) ?? d.showsWebcam
+        webcamCorner = try c.decodeIfPresent(Corner.self, forKey: .webcamCorner) ?? d.webcamCorner
+        webcamSize = try c.decodeIfPresent(Double.self, forKey: .webcamSize) ?? d.webcamSize
     }
 }
 
