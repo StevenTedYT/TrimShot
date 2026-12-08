@@ -8,7 +8,8 @@ Liquid Glass design — **macOS 26 or later**.
 ```bash
 make run        # build/TrimShot.app (release), signed, then launched
 make debug      # debug build
-swift test      # unit tests (stitching, mosaic, OCR highlight, crop/export, compression)
+swift test      # unit tests (stitching, mosaic, OCR highlight, crop/export, compression,
+                # smart zooms, cursor smoothing, trim, coordinate mapping)
 ```
 
 The script signs with your Apple Development identity when one exists, so the
@@ -23,6 +24,7 @@ Screen Recording permission survives rebuilds. TrimShot lives in the menu bar (c
 | Capture fullscreen | ⌥⇧3 |
 | Scrolling capture | ⌥⇧6 |
 | Capture text (copies the text, or a QR code’s link) | ⌥⇧2 |
+| Record screen (press again to stop) | ⌥⇧7 |
 
 Every shortcut can be changed in **Settings → Shortcuts** (click it, press the new keys). Esc cancels any capture.
 The **Use ⌘⇧3 / ⌘⇧4 / ⌘⇧5 for TrimShot** switch turns off the macOS screenshot shortcuts and assigns them to
@@ -47,9 +49,32 @@ TrimShot (fullscreen / area / window); switching it off gives them back to macOS
   crop size) and **Compress** (8-bit palette PNG: lossless when ≤ 256 colors, otherwise median-cut quantization;
   typically −65 to −77 %). The status bar at the bottom shows zoom and file size.
 - **Smart copy**: area capture → QR code link copied, otherwise all the visible text.
-- **Screen recording**: planned (not shown in menus yet).
+- **Screen recording** (⌥⇧7): drag an area, click to record the whole screen, or press Space to pick a window.
+  A 3-second countdown (can be turned off) comes first. A Liquid Glass bar shows the timer with Pause and Stop,
+  and the menu bar icon turns into a Stop button with the elapsed time. The bar, the camera bubble and TrimShot's
+  other windows never appear in the video.
+- **Audio**: system audio, microphone, both or none (Settings › Recording).
+- **What gets saved**: each recording is a folder in your recordings folder (Downloads by default, changeable in
+  Settings › Recording) with the raw video without cursor (`raw.mov`), the camera (`webcam.mov`), the timed pointer,
+  click and key events (`events.json`) and your edits (`project.json`). Cursor, clicks, zooms, camera and keys are drawn
+  at preview and export time, so every effect stays editable. Reopen a recording with File › Open Recording… (⌥⌘O).
+- **Recording editor**: opens when you stop.
+  - Smart zooms made from your clicks and typing, on their own track: drag to move, drag the edges to resize,
+    double-click or Add Zoom to add one, Delete to remove, Smart Zoom to start over. Each zoom has an amount and can
+    follow the cursor.
+  - Trim the start and the end with the handles under the preview.
+  - Background gradient or colour, padding, rounded corners, shadow.
+  - Redrawn cursor with smoothed movement and adjustable size, and a circle on every click.
+  - Camera bubble in a corner, with size control, and the keys you press shown at the bottom.
+  - Space plays and pauses, ← and → step one frame.
+  - Export to MP4 (H.264), MOV (HEVC) or GIF: Save writes to your recordings folder, Copy puts the file on the
+    clipboard, Export… asks where. The default format is in Settings › Recording.
+- **Languages**: English and French.
 
 ## Permissions
 
 - **Screen Recording**: required (System Settings → Privacy & Security).
 - **Accessibility**: only for auto-scroll in scrolling capture.
+- **Microphone**, **Camera** and **Input Monitoring** (for keystrokes) are optional. TrimShot asks for each one only
+  when you turn on the matching option in Settings › Recording. Without it, the option stays off with a link to
+  System Settings, and recording works without it. Keys typed in password fields are never recorded.
