@@ -1,14 +1,21 @@
 import CoreGraphics
 import Foundation
 
-struct ZoomSegment: Codable, Equatable, Identifiable {
+protocol TimelineSegment: Identifiable where ID == UUID {
+    var start: Double { get set }
+    var end: Double { get set }
+}
+
+extension TimelineSegment {
+    var length: Double { end - start }
+}
+
+struct ZoomSegment: Codable, Equatable, TimelineSegment {
     var id = UUID()
     var start: Double
     var end: Double
     var scale: Double = 2
     var center: CGPoint?
-
-    var length: Double { end - start }
 }
 
 enum SmartZoom {
@@ -89,8 +96,8 @@ enum ZoomTimeline {
     }
 }
 
-extension Array where Element == ZoomSegment {
-    static let minimumZoomLength = 0.5
+extension Array where Element: TimelineSegment {
+    static var minimumZoomLength: Double { 0.5 }
 
     private func neighbours(of index: Int, duration: Double) -> (lower: Double, upper: Double) {
         let sorted = enumerated().sorted { $0.element.start < $1.element.start }
@@ -100,7 +107,7 @@ extension Array where Element == ZoomSegment {
         return (lower, upper)
     }
 
-    mutating func move(_ id: ZoomSegment.ID, to start: Double, duration: Double) {
+    mutating func move(_ id: UUID, to start: Double, duration: Double) {
         guard let i = firstIndex(where: { $0.id == id }) else { return }
         let bounds = neighbours(of: i, duration: duration)
         let length = self[i].length
@@ -109,28 +116,36 @@ extension Array where Element == ZoomSegment {
         self[i].end = Swift.min(newStart + length, bounds.upper)
     }
 
-    mutating func setStart(_ id: ZoomSegment.ID, to time: Double, duration: Double) {
+    mutating func setStart(_ id: UUID, to time: Double, duration: Double) {
         guard let i = firstIndex(where: { $0.id == id }) else { return }
         let bounds = neighbours(of: i, duration: duration)
         self[i].start = Swift.min(Swift.max(time, bounds.lower), self[i].end - Self.minimumZoomLength)
     }
 
-    mutating func setEnd(_ id: ZoomSegment.ID, to time: Double, duration: Double) {
+    mutating func setEnd(_ id: UUID, to time: Double, duration: Double) {
         guard let i = firstIndex(where: { $0.id == id }) else { return }
         let bounds = neighbours(of: i, duration: duration)
         self[i].end = Swift.max(Swift.min(time, bounds.upper), self[i].start + Self.minimumZoomLength)
     }
 
     @discardableResult
-    mutating func insertZoom(at time: Double, duration: Double, length: Double = 2) -> ZoomSegment.ID? {
+    mutating func insertSegment(at time: Double, duration: Double, length: Double,
+                                make: (Double, Double) -> Element) -> UUID? {
         guard !contains(where: { time >= $0.start && time < $0.end }) else { return nil }
         let next = filter { $0.start > time }.map(\.start).min() ?? duration
         let end = Swift.min(time + length, next)
         guard end - time >= Self.minimumZoomLength else { return nil }
-        let segment = ZoomSegment(start: time, end: end)
+        let segment = make(time, end)
         append(segment)
         sort { $0.start < $1.start }
         return segment.id
+    }
+}
+
+extension Array where Element == ZoomSegment {
+    @discardableResult
+    mutating func insertZoom(at time: Double, duration: Double, length: Double = 2) -> UUID? {
+        insertSegment(at: time, duration: duration, length: length) { ZoomSegment(start: $0, end: $1) }
     }
 }
 

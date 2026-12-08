@@ -99,3 +99,51 @@ final class CursorPathTests: XCTestCase {
         XCTAssertEqual(path.position(at: 2)!.x, 1, accuracy: 1e-9)
     }
 }
+
+final class BlurRegionTests: XCTestCase {
+    func testUntrackedRegionKeepsItsRect() {
+        let region = BlurRegion(start: 0, end: 4, rect: CGRect(x: 0.1, y: 0.2, width: 0.3, height: 0.4))
+        XCTAssertEqual(region.rect(at: 2), CGRect(x: 0.1, y: 0.2, width: 0.3, height: 0.4))
+    }
+
+    func testTrackedRegionInterpolatesBetweenKeys() {
+        var region = BlurRegion(start: 0, end: 4)
+        region.track = [TrackKey(time: 1, rect: CGRect(x: 0, y: 0, width: 0.2, height: 0.2)),
+                        TrackKey(time: 3, rect: CGRect(x: 0.4, y: 0.2, width: 0.2, height: 0.4))]
+        let mid = region.rect(at: 2)
+        XCTAssertEqual(mid.minX, 0.2, accuracy: 1e-9)
+        XCTAssertEqual(mid.minY, 0.1, accuracy: 1e-9)
+        XCTAssertEqual(mid.height, 0.3, accuracy: 1e-9)
+        XCTAssertEqual(region.rect(at: 0), region.track[0].rect)
+        XCTAssertEqual(region.rect(at: 4), region.track[1].rect)
+    }
+
+    func testVisionRectConversionRoundTrips() {
+        let rect = CGRect(x: 0.1, y: 0.2, width: 0.3, height: 0.25)
+        let vision = ContentTracker.visionRect(rect)
+        XCTAssertEqual(vision.minY, 0.55, accuracy: 1e-9)
+        let back = ContentTracker.normalizedRect(vision)
+        XCTAssertEqual(back.minX, rect.minX, accuracy: 1e-9)
+        XCTAssertEqual(back.minY, rect.minY, accuracy: 1e-9)
+    }
+
+    func testBlursAreSavedWithTheProject() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        var edits = RecordingEdits()
+        edits.blurs = [BlurRegion(start: 1, end: 3, style: .pixelate)]
+        try edits.save(in: folder)
+        XCTAssertEqual(RecordingEdits.load(from: folder).blurs, edits.blurs)
+    }
+}
+
+final class ContentTrackerTests: XCTestCase {
+    func testTrackedAreaKeepsItsSizeAndFollowsTheCentre() {
+        let chosen = CGRect(x: 0.1, y: 0.1, width: 0.3, height: 0.2)
+        let found = CGRect(x: 0.5, y: 0.5, width: 0.05, height: 0.05)
+        let moved = ContentTracker.recentred(chosen, on: found)
+        XCTAssertEqual(moved.size, chosen.size)
+        XCTAssertEqual(moved.midX, found.midX, accuracy: 1e-9)
+        XCTAssertEqual(moved.midY, found.midY, accuracy: 1e-9)
+    }
+}

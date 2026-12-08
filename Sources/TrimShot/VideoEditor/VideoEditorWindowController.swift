@@ -68,6 +68,12 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
         guard let path = ProcessInfo.processInfo.environment["TRIMSHOT_VIDEO_SNAPSHOT"] else { return }
         if let seek = ProcessInfo.processInfo.environment["TRIMSHOT_VIDEO_SEEK"].flatMap(Double.init) { doc.seek(to: seek) }
         Task { @MainActor in
+            if ProcessInfo.processInfo.environment["TRIMSHOT_VIDEO_TRACK"] != nil, let blur = doc.edits.blurs.first {
+                doc.selectedBlur = blur.id
+                doc.setTracking(true)
+                while doc.trackingProgress != nil { try? await Task.sleep(for: .milliseconds(200)) }
+                NSLog("TrimShot debug: tracked \(doc.edits.blurs.first?.track.count ?? 0) keys")
+            }
             try? await Task.sleep(for: .seconds(3))
             guard let window else { return }
             await snapshotWindow(window, to: path)

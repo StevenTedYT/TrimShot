@@ -51,6 +51,9 @@ final class FrameComposer: @unchecked Sendable {
         lock.unlock()
 
         var content = source.transformed(by: CGAffineTransform(translationX: -source.extent.minX, y: -source.extent.minY))
+        for region in edits.blurs where time >= region.start && time <= region.end {
+            content = censored(content, region: region, time: time)
+        }
         if edits.showsClicks { content = clicks(at: time, cursorScale: edits.cursorScale).composited(over: content) }
         let pointer = path.position(at: time)
         if edits.showsCursor, let pointer {
@@ -223,6 +226,26 @@ final class FrameComposer: @unchecked Sendable {
             }
         }
         return image
+    }
+
+    private func censored(_ content: CIImage, region: BlurRegion, time: Double) -> CIImage {
+        let n = region.rect(at: time)
+        let area = CGRect(x: n.minX * sourceSize.width, y: (1 - n.maxY) * sourceSize.height,
+                          width: n.width * sourceSize.width, height: n.height * sourceSize.height)
+            .intersection(CGRect(origin: .zero, size: sourceSize))
+        guard !area.isEmpty else { return content }
+        let strength = min(sourceSize.width, sourceSize.height) * region.intensity
+        let hidden: CIImage
+        switch region.style {
+        case .blur:
+            hidden = content.clampedToExtent().applyingGaussianBlur(sigma: max(6, strength * 0.03))
+        case .pixelate:
+            hidden = content.clampedToExtent().applyingFilter("CIPixellate", parameters: [
+                kCIInputScaleKey: max(8, strength * 0.04),
+                kCIInputCenterKey: CIVector(x: area.minX, y: area.minY),
+            ])
+        }
+        return hidden.cropped(to: area).composited(over: content)
     }
 
     private func softShadow(_ rect: CGRect, radius: CGFloat, blur: CGFloat, alpha: Double) -> CIImage {

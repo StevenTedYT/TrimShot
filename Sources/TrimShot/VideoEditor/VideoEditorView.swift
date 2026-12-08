@@ -35,9 +35,17 @@ struct VideoEditorView: View {
             return .handled
         }
         .onKeyPress(.delete) {
-            guard doc.selectedZoom != nil else { return .ignored }
-            doc.deleteSelectedZoom()
+            if doc.selectedZoom != nil {
+                doc.deleteSelectedZoom()
+            } else if doc.selectedBlur != nil {
+                doc.deleteSelectedBlur()
+            } else {
+                return .ignored
+            }
             return .handled
+        }
+        .sheet(isPresented: $doc.editingBlurArea) {
+            BlurAreaSheet(doc: doc)
         }
         .toolbar {
             ToolbarItemGroup {
@@ -129,6 +137,12 @@ struct VideoTimeline: View {
                     Label("Smart Zoom", systemImage: "wand.and.sparkles")
                 }
                 .help(Text("Replace zooms with ones made from your clicks and typing"))
+                Button {
+                    doc.addBlur()
+                } label: {
+                    Label("Add Blur", systemImage: "eye.slash")
+                }
+                .help(Text("Blur an area to hide private content"))
                 Text("Trimmed length \(formatTime(doc.trimEnd - doc.edits.trimStart))")
                     .font(.callout.monospacedDigit())
                     .foregroundStyle(.secondary)
@@ -140,8 +154,20 @@ struct VideoTimeline: View {
             }
             TrimTrack(doc: doc)
                 .frame(height: 44)
-            ZoomTrack(doc: doc)
+            SegmentTrack(items: $doc.edits.zooms, selection: $doc.selectedZoom, duration: doc.duration,
+                         color: .orange, name: Text("Zooms"), symbol: "plus.magnifyingglass",
+                         title: { String(format: "%.1f×", $0.scale) },
+                         description: { Text("Zoom \(String(format: "%.1f", $0.scale)) times, from \(formatTime($0.start)) to \(formatTime($0.end))") },
+                         onAdd: { doc.seek(to: $0); doc.addZoom() },
+                         onDelete: { doc.deleteSelectedZoom() })
                 .frame(height: 28)
+            SegmentTrack(items: $doc.edits.blurs, selection: $doc.selectedBlur, duration: doc.duration,
+                         color: .teal, name: Text("Blurred areas"), symbol: "eye.slash",
+                         title: { $0.isTracked ? String(localized: "Tracked") : String(localized: "Blur") },
+                         description: { Text("Blurred area from \(formatTime($0.start)) to \(formatTime($0.end))") },
+                         onAdd: { doc.seek(to: $0); doc.addBlur() },
+                         onDelete: { doc.deleteSelectedBlur() })
+                .frame(height: 24)
         }
     }
 }
@@ -215,71 +241,78 @@ struct TrimTrack: View {
     }
 }
 
-struct ZoomTrack: View {
-    @ObservedObject var doc: VideoEditorDocument
-    @State private var dragOrigin: (id: ZoomSegment.ID, start: Double)?
+struct SegmentTrack<Item: TimelineSegment>: View {
+    @Binding var items: [Item]
+    @Binding var selection: UUID?
+    let duration: Double
+    let color: Color
+    let name: Text
+    let symbol: String
+    let title: (Item) -> String
+    let description: (Item) -> Text
+    let onAdd: (Double) -> Void
+    let onDelete: () -> Void
+    @State private var dragOrigin: (id: UUID, start: Double)?
+    @State private var space = UUID()
 
     var body: some View {
         GeometryReader { geo in
             let width = max(geo.size.width, 1)
-            let perSecond = width / CGFloat(max(doc.duration, 0.001))
+            let perSecond = width / CGFloat(max(duration, 0.001))
             ZStack(alignment: .leading) {
                 RoundedRectangle(cornerRadius: 6)
                     .fill(.quinary)
                     .contentShape(Rectangle())
-                    .onTapGesture(count: 2) { location in
-                        doc.seek(to: Double(location.x / perSecond))
-                        doc.addZoom()
-                    }
-                    .onTapGesture { doc.selectedZoom = nil }
+                    .onTapGesture(count: 2) { location in onAdd(Double(location.x / perSecond)) }
+                    .onTapGesture { selection = nil }
                     .accessibilityHidden(true)
-                ForEach(doc.edits.zooms) { zoom in
-                    segment(zoom, perSecond: perSecond)
+                ForEach(items) { item in
+                    segment(item, perSecond: perSecond)
                 }
             }
-            .coordinateSpace(.named("zooms"))
+            .coordinateSpace(.named(space))
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Zooms"))
+        .accessibilityLabel(name)
     }
 
-    private func segment(_ zoom: ZoomSegment, perSecond: CGFloat) -> some View {
-        let selected = doc.selectedZoom == zoom.id
-        let width = max(CGFloat(zoom.length) * perSecond, 16)
+    private func segment(_ item: Item, perSecond: CGFloat) -> some View {
+        let selected = selection == item.id
+        let width = max(CGFloat(item.length) * perSecond, 16)
         return ZStack {
             RoundedRectangle(cornerRadius: 6)
-                .fill(Color.orange.opacity(selected ? 0.9 : 0.6))
+                .fill(color.opacity(selected ? 0.9 : 0.6))
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(selected ? Color.primary : .clear, lineWidth: 1.5))
-            Label(String(format: "%.1f×", zoom.scale), systemImage: "plus.magnifyingglass")
+            Label(title(item), systemImage: symbol)
                 .font(.caption.weight(.semibold).monospacedDigit())
                 .foregroundStyle(.black.opacity(0.85))
                 .labelStyle(.titleAndIcon)
                 .lineLimit(1)
                 .opacity(width > 60 ? 1 : 0)
             HStack {
-                edge { doc.edits.zooms.setStart(zoom.id, to: Double($0) / Double(perSecond), duration: doc.duration) }
+                edge { items.setStart(item.id, to: Double($0 / perSecond), duration: duration) }
                 Spacer()
-                edge { doc.edits.zooms.setEnd(zoom.id, to: Double($0) / Double(perSecond), duration: doc.duration) }
+                edge { items.setEnd(item.id, to: Double($0 / perSecond), duration: duration) }
             }
         }
         .frame(width: width)
-        .offset(x: CGFloat(zoom.start) * perSecond)
-        .gesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("zooms"))
+        .offset(x: CGFloat(item.start) * perSecond)
+        .gesture(DragGesture(minimumDistance: 2, coordinateSpace: .named(space))
             .onChanged { value in
-                if dragOrigin?.id != zoom.id { dragOrigin = (zoom.id, zoom.start) }
-                let start = (dragOrigin?.start ?? zoom.start) + Double(value.translation.width / perSecond)
-                doc.edits.zooms.move(zoom.id, to: start, duration: doc.duration)
-                doc.selectedZoom = zoom.id
+                if dragOrigin?.id != item.id { dragOrigin = (item.id, item.start) }
+                let start = (dragOrigin?.start ?? item.start) + Double(value.translation.width / perSecond)
+                items.move(item.id, to: start, duration: duration)
+                selection = item.id
             }
             .onEnded { _ in dragOrigin = nil })
-        .onTapGesture { doc.selectedZoom = zoom.id }
+        .onTapGesture { selection = item.id }
         .accessibilityElement()
-        .accessibilityLabel(Text("Zoom \(String(format: "%.1f", zoom.scale)) times, from \(formatTime(zoom.start)) to \(formatTime(zoom.end))"))
+        .accessibilityLabel(description(item))
         .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
-        .accessibilityAction { doc.selectedZoom = zoom.id }
+        .accessibilityAction { selection = item.id }
         .accessibilityAction(named: Text("Delete")) {
-            doc.selectedZoom = zoom.id
-            doc.deleteSelectedZoom()
+            selection = item.id
+            onDelete()
         }
     }
 
@@ -289,7 +322,7 @@ struct ZoomTrack: View {
             .frame(width: 8)
             .contentShape(Rectangle())
             .onHover { inside in if inside { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() } }
-            .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .named("zooms")).onChanged { onDrag($0.location.x) })
+            .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .named(space)).onChanged { onDrag($0.location.x) })
     }
 }
 
@@ -309,6 +342,26 @@ struct VideoInspector: View {
                             doc.edits.zooms[index].center = follow ? nil : CGPoint(x: 0.5, y: 0.5)
                         }))
                     Button("Delete Zoom", role: .destructive) { doc.deleteSelectedZoom() }
+                }
+            }
+
+            if let index = doc.selectedBlurIndex {
+                Section("Selected Blur") {
+                    Picker("Style", selection: $doc.edits.blurs[index].style) {
+                        Text("Blur").tag(BlurStyle.blur)
+                        Text("Pixelate").tag(BlurStyle.pixelate)
+                    }
+                    .pickerStyle(.segmented)
+                    Slider(value: $doc.edits.blurs[index].intensity, in: 0.2...1) { Text("Intensity") }
+                    Button("Edit Area…") { doc.editingBlurArea = true }
+                    Toggle("Follow content", isOn: Binding(
+                        get: { doc.edits.blurs[index].isTracked || doc.trackingProgress != nil },
+                        set: { doc.setTracking($0) }))
+                        .disabled(doc.trackingProgress != nil)
+                    if let progress = doc.trackingProgress {
+                        ProgressView(value: progress) { Text("Tracking…") }
+                    }
+                    Button("Delete Blur", role: .destructive) { doc.deleteSelectedBlur() }
                 }
             }
 
@@ -418,5 +471,77 @@ struct VideoInspector: View {
 extension Color {
     init(_ rgb: RGBColor) {
         self.init(.sRGB, red: rgb.red, green: rgb.green, blue: rgb.blue)
+    }
+}
+
+struct BlurAreaSheet: View {
+    @ObservedObject var doc: VideoEditorDocument
+    @State private var frame: CGImage?
+    @State private var rect = CGRect(x: 0.35, y: 0.35, width: 0.3, height: 0.3)
+    @State private var dragStart: CGPoint?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Drag over the area to blur").font(.headline)
+            GeometryReader { geo in
+                let size = fittedSize(in: geo.size)
+                ZStack(alignment: .topLeading) {
+                    if let frame {
+                        Image(decorative: frame, scale: 1).resizable().frame(width: size.width, height: size.height)
+                    } else {
+                        Rectangle().fill(.quaternary).frame(width: size.width, height: size.height)
+                    }
+                    Rectangle()
+                        .fill(Color.teal.opacity(0.25))
+                        .overlay(Rectangle().strokeBorder(Color.teal, lineWidth: 2))
+                        .frame(width: rect.width * size.width, height: rect.height * size.height)
+                        .offset(x: rect.minX * size.width, y: rect.minY * size.height)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+                .frame(width: size.width, height: size.height)
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 2).onChanged { value in
+                    let start = dragStart ?? value.startLocation
+                    dragStart = start
+                    let a = normalized(start, in: size), b = normalized(value.location, in: size)
+                    rect = CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y))
+                }.onEnded { _ in dragStart = nil })
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityElement()
+                .accessibilityLabel(Text("Video frame"))
+                .accessibilityValue(Text("Blurred area \(Int(rect.width * 100)) by \(Int(rect.height * 100)) percent"))
+            }
+            .frame(width: 720, height: 440)
+            HStack {
+                Text("Turn on Follow content to make the blur move with what's inside it.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Cancel", role: .cancel) { doc.editingBlurArea = false }
+                    .keyboardShortcut(.cancelAction)
+                Button("Done") {
+                    doc.setSelectedBlurRect(rect)
+                    doc.editingBlurArea = false
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(rect.width < 0.01 || rect.height < 0.01)
+            }
+        }
+        .padding(20)
+        .task {
+            if let index = doc.selectedBlurIndex { rect = doc.edits.blurs[index].rect(at: doc.currentTime) }
+            frame = await doc.rawFrame(at: doc.currentTime)
+        }
+    }
+
+    private func fittedSize(in available: CGSize) -> CGSize {
+        let source = doc.composer.sourceSize
+        let scale = min(available.width / source.width, available.height / source.height)
+        return CGSize(width: source.width * scale, height: source.height * scale)
+    }
+
+    private func normalized(_ point: CGPoint, in size: CGSize) -> CGPoint {
+        CGPoint(x: min(max(point.x / size.width, 0), 1), y: min(max(point.y / size.height, 0), 1))
     }
 }

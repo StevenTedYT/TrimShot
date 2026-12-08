@@ -26,7 +26,15 @@ final class VideoEditorDocument: ObservableObject {
     }
     @Published private(set) var currentTime: Double = 0
     @Published private(set) var isPlaying = false
-    @Published var selectedZoom: ZoomSegment.ID?
+    @Published var selectedZoom: ZoomSegment.ID? {
+        didSet { if selectedZoom != nil { selectedBlur = nil } }
+    }
+    @Published var selectedBlur: BlurRegion.ID? {
+        didSet { if selectedBlur != nil { selectedZoom = nil } }
+    }
+    @Published var editingBlurArea = false
+    @Published private(set) var trackingProgress: Double?
+    private var trackingTask: Task<Void, Never>?
     @Published private(set) var exportProgress: Double?
     private var exportTask: Task<Void, Never>?
 
@@ -122,6 +130,7 @@ final class VideoEditorDocument: ObservableObject {
 
     func close() {
         exportTask?.cancel()
+        trackingTask?.cancel()
         player.pause()
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         timeObserver = nil
@@ -221,6 +230,68 @@ final class VideoEditorDocument: ObservableObject {
                      detail: url.lastPathComponent, symbol: "square.and.arrow.down.fill")
             if AppSettings.shared.showRecordingsInFinder { NSWorkspace.shared.activateFileViewerSelecting([url]) }
         }
+    }
+
+    var selectedBlurIndex: Int? {
+        selectedBlur.flatMap { id in edits.blurs.firstIndex { $0.id == id } }
+    }
+
+    func addBlur() {
+        let id = edits.blurs.insertSegment(at: currentTime, duration: duration, length: 3) { BlurRegion(start: $0, end: $1) }
+        guard let id else { return }
+        selectedBlur = id
+        editingBlurArea = true
+    }
+
+    func deleteSelectedBlur() {
+        guard let selectedBlur else { return }
+        trackingTask?.cancel()
+        edits.blurs.removeAll { $0.id == selectedBlur }
+        self.selectedBlur = nil
+    }
+
+    func setSelectedBlurRect(_ rect: CGRect) {
+        guard let index = selectedBlurIndex else { return }
+        edits.blurs[index].rect = rect
+        let wasTracked = edits.blurs[index].isTracked
+        edits.blurs[index].track = []
+        if wasTracked { setTracking(true) }
+    }
+
+    func setTracking(_ on: Bool) {
+        guard let index = selectedBlurIndex else { return }
+        trackingTask?.cancel()
+        guard on else {
+            edits.blurs[index].track = []
+            trackingProgress = nil
+            return
+        }
+        let region = edits.blurs[index]
+        let url = folder.appendingPathComponent("raw.mov")
+        trackingProgress = 0
+        trackingTask = Task { @MainActor [weak self] in
+            do {
+                let keys = try await Task.detached {
+                    try await ContentTracker.track(region.rect, in: url, from: region.start, to: region.end) { value in
+                        Task { @MainActor in self?.trackingProgress = value }
+                    }
+                }.value
+                if let self, let i = edits.blurs.firstIndex(where: { $0.id == region.id }) {
+                    edits.blurs[i].track = keys
+                }
+            } catch is CancellationError {
+            } catch {
+                ErrorAlert.show(String(localized: "The area couldn’t be tracked."), detail: error.localizedDescription)
+            }
+            self?.trackingProgress = nil
+        }
+    }
+
+    func rawFrame(at time: Double) async -> CGImage? {
+        let generator = AVAssetImageGenerator(asset: AVURLAsset(url: folder.appendingPathComponent("raw.mov")))
+        generator.requestedTimeToleranceBefore = .zero
+        generator.requestedTimeToleranceAfter = .zero
+        return try? await generator.image(at: CMTime(seconds: time, preferredTimescale: 600)).image
     }
 
     func addZoom() {

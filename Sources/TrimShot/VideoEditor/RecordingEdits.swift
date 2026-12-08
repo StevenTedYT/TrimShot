@@ -82,6 +82,7 @@ struct RecordingEdits: Codable, Equatable {
     var keystrokeSize = 1.0
     var keystrokePosition = KeystrokePosition.bottom
     var cursorOpacity = 1.0
+    var blurs: [BlurRegion] = []
     var showsWebcam = true
     var webcamCorner = Corner.bottomTrailing
     var webcamSize = 0.24
@@ -133,6 +134,7 @@ extension RecordingEdits {
         keystrokeSize = try c.decodeIfPresent(Double.self, forKey: .keystrokeSize) ?? d.keystrokeSize
         keystrokePosition = try c.decodeIfPresent(KeystrokePosition.self, forKey: .keystrokePosition) ?? d.keystrokePosition
         cursorOpacity = try c.decodeIfPresent(Double.self, forKey: .cursorOpacity) ?? d.cursorOpacity
+        blurs = try c.decodeIfPresent([BlurRegion].self, forKey: .blurs) ?? d.blurs
         showsWebcam = try c.decodeIfPresent(Bool.self, forKey: .showsWebcam) ?? d.showsWebcam
         webcamCorner = try c.decodeIfPresent(Corner.self, forKey: .webcamCorner) ?? d.webcamCorner
         webcamSize = try c.decodeIfPresent(Double.self, forKey: .webcamSize) ?? d.webcamSize
