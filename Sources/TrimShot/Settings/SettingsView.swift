@@ -104,6 +104,11 @@ private extension View {
             .frame(width: 500)
             .fixedSize(horizontal: false, vertical: true)
     }
+
+    func scrollingSettingsPane(height: CGFloat = 520) -> some View {
+        formStyle(.grouped)
+            .frame(width: 500, height: height)
+    }
 }
 
 struct GeneralSettingsView: View {
@@ -252,10 +257,10 @@ struct RecordingSettingsView: View {
                         }
                     }
                 }
-                FileNameField(template: $settings.recordingNameFormat, fallback: FileNameTemplate.recordingDefault)
                 Picker("Export format", selection: $settings.videoFormat) {
                     ForEach(VideoFormat.allCases) { Text($0.label).tag($0) }
                 }
+                FileNameField(template: $settings.recordingNameFormat, fallback: FileNameTemplate.recordingDefault)
                 Toggle("Show in Finder after recording", isOn: $settings.showRecordingsInFinder)
                 Button("Reset to Downloads") { settings.recordingDirectory = AppSettings.defaultDirectory }
             }
@@ -311,7 +316,7 @@ struct RecordingSettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-        .settingsPane()
+        .scrollingSettingsPane()
     }
 }
 

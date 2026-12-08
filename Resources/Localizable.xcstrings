@@ -682,6 +682,16 @@
         }
       }
     },
+    "Click where the zoom should look": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cliquez là où le zoom doit regarder"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "fr": {
@@ -988,6 +998,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Modifier la zone…"
+          }
+        }
+      }
+    },
+    "Edit Position…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier la position…"
           }
         }
       }
@@ -3105,6 +3125,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zoom arrière"
+          }
+        }
+      }
+    },
+    "Zoom centre at %lld percent across, %lld percent down": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Zoom centre at %1$lld percent across, %2$lld percent down"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Centre du zoom à %lld pour cent en largeur, %lld pour cent en hauteur"
           }
         }
       }
