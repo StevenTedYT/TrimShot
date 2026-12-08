@@ -90,7 +90,7 @@ final class RecordingControlBar {
         let panel = makeFloatingPanel(RecordingControlView(controller: .shared), movable: true)
         let size = panel.frame.size
         let area = screen.visibleFrame
-        panel.setFrameOrigin(CGPoint(x: area.midX - size.width / 2, y: area.minY + 24))
+        panel.setFrameOrigin(CGPoint(x: area.midX - size.width / 2, y: area.maxY - size.height - 12))
         panel.orderFrontRegardless()
         self.panel = panel
     }

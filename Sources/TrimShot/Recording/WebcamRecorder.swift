@@ -95,7 +95,7 @@ final class WebcamBubble {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         panel.contentView = view
         let area = screen.visibleFrame
-        panel.setFrameOrigin(CGPoint(x: area.maxX - size - 24, y: area.minY + 24))
+        panel.setFrameOrigin(CGPoint(x: area.maxX - size - 24, y: area.minY + 96))
         panel.orderFrontRegardless()
         self.panel = panel
     }
