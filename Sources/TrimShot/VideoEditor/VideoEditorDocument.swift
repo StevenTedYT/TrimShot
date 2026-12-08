@@ -1,5 +1,6 @@
 import AVFoundation
 import AppKit
+import SwiftUI
 import Combine
 import Foundation
 
@@ -33,6 +34,7 @@ final class VideoEditorDocument: ObservableObject {
         didSet { if selectedBlur != nil { selectedZoom = nil } }
     }
     @Published var editingBlurArea = false
+    @Published var editingZoomCenter = false
     @Published private(set) var trackingProgress: Double?
     private var trackingTask: Task<Void, Never>?
     @Published private(set) var exportProgress: Double?
@@ -230,6 +232,41 @@ final class VideoEditorDocument: ObservableObject {
                      detail: url.lastPathComponent, symbol: "square.and.arrow.down.fill")
             if AppSettings.shared.showRecordingsInFinder { NSWorkspace.shared.activateFileViewerSelecting([url]) }
         }
+    }
+
+    func zoomBinding<Value>(_ id: UUID, _ keyPath: WritableKeyPath<ZoomSegment, Value>, fallback: Value) -> Binding<Value> {
+        Binding {
+            self.edits.zooms.first { $0.id == id }?[keyPath: keyPath] ?? fallback
+        } set: { value in
+            guard let i = self.edits.zooms.firstIndex(where: { $0.id == id }) else { return }
+            self.edits.zooms[i][keyPath: keyPath] = value
+        }
+    }
+
+    func blurBinding<Value>(_ id: UUID, _ keyPath: WritableKeyPath<BlurRegion, Value>, fallback: Value) -> Binding<Value> {
+        Binding {
+            self.edits.blurs.first { $0.id == id }?[keyPath: keyPath] ?? fallback
+        } set: { value in
+            guard let i = self.edits.blurs.firstIndex(where: { $0.id == id }) else { return }
+            self.edits.blurs[i][keyPath: keyPath] = value
+        }
+    }
+
+    @discardableResult
+    func deleteSelection() -> Bool {
+        if selectedZoom != nil {
+            deleteSelectedZoom()
+        } else if selectedBlur != nil {
+            deleteSelectedBlur()
+        } else {
+            return false
+        }
+        return true
+    }
+
+    func setSelectedZoomCenter(_ center: CGPoint?) {
+        guard let i = selectedZoomIndex else { return }
+        edits.zooms[i].center = center
     }
 
     var selectedBlurIndex: Int? {

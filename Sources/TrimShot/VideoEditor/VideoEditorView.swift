@@ -34,18 +34,11 @@ struct VideoEditorView: View {
             doc.step(by: 1.0 / 60)
             return .handled
         }
-        .onKeyPress(.delete) {
-            if doc.selectedZoom != nil {
-                doc.deleteSelectedZoom()
-            } else if doc.selectedBlur != nil {
-                doc.deleteSelectedBlur()
-            } else {
-                return .ignored
-            }
-            return .handled
-        }
         .sheet(isPresented: $doc.editingBlurArea) {
             BlurAreaSheet(doc: doc)
+        }
+        .sheet(isPresented: $doc.editingZoomCenter) {
+            ZoomCenterSheet(doc: doc)
         }
         .toolbar {
             ToolbarItemGroup {
@@ -331,31 +324,30 @@ struct VideoInspector: View {
 
     var body: some View {
         Form {
-            if let index = doc.selectedZoomIndex {
+            if let id = doc.selectedZoom {
                 Section("Selected Zoom") {
-                    Slider(value: $doc.edits.zooms[index].scale, in: 1.2...4) {
+                    Slider(value: doc.zoomBinding(id, \.scale, fallback: 2), in: 1.2...4) {
                         Text("Amount")
                     }
                     Toggle("Follow cursor", isOn: Binding(
-                        get: { doc.edits.zooms[index].center == nil },
-                        set: { follow in
-                            doc.edits.zooms[index].center = follow ? nil : CGPoint(x: 0.5, y: 0.5)
-                        }))
+                        get: { doc.zoomBinding(id, \.center, fallback: nil).wrappedValue == nil },
+                        set: { follow in doc.setSelectedZoomCenter(follow ? nil : CGPoint(x: 0.5, y: 0.5)) }))
+                    Button("Edit Position…") { doc.editingZoomCenter = true }
                     Button("Delete Zoom", role: .destructive) { doc.deleteSelectedZoom() }
                 }
             }
 
-            if let index = doc.selectedBlurIndex {
+            if let id = doc.selectedBlur {
                 Section("Selected Blur") {
-                    Picker("Style", selection: $doc.edits.blurs[index].style) {
+                    Picker("Style", selection: doc.blurBinding(id, \.style, fallback: .blur)) {
                         Text("Blur").tag(BlurStyle.blur)
                         Text("Pixelate").tag(BlurStyle.pixelate)
                     }
                     .pickerStyle(.segmented)
-                    Slider(value: $doc.edits.blurs[index].intensity, in: 0.2...1) { Text("Intensity") }
+                    Slider(value: doc.blurBinding(id, \.intensity, fallback: 0.6), in: 0.2...1) { Text("Intensity") }
                     Button("Edit Area…") { doc.editingBlurArea = true }
                     Toggle("Follow content", isOn: Binding(
-                        get: { doc.edits.blurs[index].isTracked || doc.trackingProgress != nil },
+                        get: { doc.blurBinding(id, \.track, fallback: []).wrappedValue.isEmpty == false || doc.trackingProgress != nil },
                         set: { doc.setTracking($0) }))
                         .disabled(doc.trackingProgress != nil)
                     if let progress = doc.trackingProgress {
@@ -530,7 +522,9 @@ struct BlurAreaSheet: View {
         }
         .padding(20)
         .task {
-            if let index = doc.selectedBlurIndex { rect = doc.edits.blurs[index].rect(at: doc.currentTime) }
+            if let index = doc.selectedBlurIndex, doc.edits.blurs.indices.contains(index) {
+                rect = doc.edits.blurs[index].rect(at: doc.currentTime)
+            }
             frame = await doc.rawFrame(at: doc.currentTime)
         }
     }
@@ -543,5 +537,79 @@ struct BlurAreaSheet: View {
 
     private func normalized(_ point: CGPoint, in size: CGSize) -> CGPoint {
         CGPoint(x: min(max(point.x / size.width, 0), 1), y: min(max(point.y / size.height, 0), 1))
+    }
+}
+
+struct ZoomCenterSheet: View {
+    @ObservedObject var doc: VideoEditorDocument
+    @State private var frame: CGImage?
+    @State private var center = CGPoint(x: 0.5, y: 0.5)
+
+    private var scale: Double {
+        doc.selectedZoomIndex.map { doc.edits.zooms[$0].scale } ?? 2
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Click where the zoom should look").font(.headline)
+            GeometryReader { geo in
+                let size = fittedSize(in: geo.size)
+                let viewport = CGSize(width: size.width / scale, height: size.height / scale)
+                let clamped = ZoomTimeline.clampedCenter(center, scale: scale)
+                ZStack(alignment: .topLeading) {
+                    if let frame {
+                        Image(decorative: frame, scale: 1).resizable().frame(width: size.width, height: size.height)
+                    } else {
+                        Rectangle().fill(.quaternary).frame(width: size.width, height: size.height)
+                    }
+                    Rectangle()
+                        .fill(Color.orange.opacity(0.15))
+                        .overlay(Rectangle().strokeBorder(Color.orange, lineWidth: 2))
+                        .frame(width: viewport.width, height: viewport.height)
+                        .offset(x: clamped.x * size.width - viewport.width / 2,
+                                y: clamped.y * size.height - viewport.height / 2)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+                .frame(width: size.width, height: size.height)
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0).onChanged { value in
+                    center = CGPoint(x: min(max(value.location.x / size.width, 0), 1),
+                                     y: min(max(value.location.y / size.height, 0), 1))
+                })
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityElement()
+                .accessibilityLabel(Text("Video frame"))
+                .accessibilityValue(Text("Zoom centre at \(Int(clamped.x * 100)) percent across, \(Int(clamped.y * 100)) percent down"))
+                .accessibilityAdjustableAction { direction in
+                    center.x = min(max(center.x + (direction == .increment ? 0.05 : -0.05), 0), 1)
+                }
+            }
+            .frame(width: 720, height: 440)
+            HStack {
+                Spacer()
+                Button("Cancel", role: .cancel) { doc.editingZoomCenter = false }
+                    .keyboardShortcut(.cancelAction)
+                Button("Done") {
+                    doc.setSelectedZoomCenter(center)
+                    doc.editingZoomCenter = false
+                }
+                .keyboardShortcut(.defaultAction)
+            }
+        }
+        .padding(20)
+        .task {
+            if let index = doc.selectedZoomIndex {
+                let zoom = doc.edits.zooms[index]
+                center = zoom.center ?? CGPoint(x: 0.5, y: 0.5)
+                frame = await doc.rawFrame(at: (zoom.start + zoom.end) / 2)
+            }
+        }
+    }
+
+    private func fittedSize(in available: CGSize) -> CGSize {
+        let source = doc.composer.sourceSize
+        let fit = min(available.width / source.width, available.height / source.height)
+        return CGSize(width: source.width * fit, height: source.height * fit)
     }
 }

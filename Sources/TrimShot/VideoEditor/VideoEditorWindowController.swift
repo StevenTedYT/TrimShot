@@ -1,5 +1,6 @@
 import AVFoundation
 import AppKit
+import Carbon.HIToolbox
 import SwiftUI
 
 @MainActor
@@ -9,6 +10,7 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     static var hasOpenEditors: Bool { !openControllers.isEmpty }
 
     let doc: VideoEditorDocument
+    private var deleteMonitor: Any?
 
     static func open(folder: URL) async {
         do {
@@ -49,6 +51,13 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
         window.center()
         super.init(window: window)
         window.delegate = self
+        deleteMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard let self, event.window === self.window,
+                  event.keyCode == UInt16(kVK_Delete) || event.keyCode == UInt16(kVK_ForwardDelete),
+                  !(self.window?.firstResponder is NSText),
+                  self.doc.deleteSelection() else { return event }
+            return nil
+        }
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
@@ -58,6 +67,8 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
     @objc func copy(_ sender: Any?) { doc.export(to: .clipboard) }
 
     func windowWillClose(_ notification: Notification) {
+        if let deleteMonitor { NSEvent.removeMonitor(deleteMonitor) }
+        deleteMonitor = nil
         doc.close()
         Self.openControllers.removeAll { $0 === self }
         AppActivation.windowClosed()
