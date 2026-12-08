@@ -124,6 +124,7 @@ private struct RecordingControlView: View {
                     .frame(minWidth: 40, alignment: .leading)
             }
             .accessibilityLabel(paused ? Text("Recording paused") : Text("Recording"))
+            .accessibilityValue(Text(Duration.seconds(controller.elapsed).formatted(.units(allowed: [.minutes, .seconds], width: .wide))))
             Button {
                 controller.togglePause()
             } label: {

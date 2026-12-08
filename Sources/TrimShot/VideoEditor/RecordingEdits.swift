@@ -29,6 +29,8 @@ struct BackgroundStyle: Codable, Equatable, Hashable {
         BackgroundStyle(top: RGBColor(hex: 0x3A3F47), bottom: RGBColor(hex: 0x16181C)),
         BackgroundStyle(top: RGBColor(hex: 0xF2F2F2), bottom: RGBColor(hex: 0xD6D6D6)),
     ]
+
+    static let names: [LocalizedStringResource] = ["Blue", "Sunset", "Green", "Purple", "Graphite", "Silver"]
 }
 
 enum Corner: String, Codable, CaseIterable, Identifiable {

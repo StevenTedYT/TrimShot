@@ -77,7 +77,7 @@ enum ErrorAlert {
     /// Saving failed: say why, and where to fix it.
     static func saveFailed(_ error: Error) {
         show("The screenshot couldn’t be saved.",
-             detail: String(localized: "\(error.localizedDescription)\n\nCheck the folder chosen in Settings › General."))
+             detail: String(localized: "\(error.localizedDescription)\n\nCheck the folder chosen in Settings › Screenshot."))
     }
 }
 

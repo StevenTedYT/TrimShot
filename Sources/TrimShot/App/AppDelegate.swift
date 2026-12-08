@@ -37,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Permissions.requestScreenRecordingIfNeeded()
         LaunchAtLogin.enableOnFirstLaunch()
         #if DEBUG
+        if ProcessInfo.processInfo.environment["TRIMSHOT_APPEARANCE"] == "dark" { NSApp.appearance = NSAppearance(named: .darkAqua) }
         writeSettingsSnapshotIfRequested()
         recordTestClipIfRequested()
         #endif

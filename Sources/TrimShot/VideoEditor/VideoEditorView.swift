@@ -5,6 +5,7 @@ struct VideoEditorView: View {
     @ObservedObject var doc: VideoEditorDocument
     @ObservedObject private var settings = AppSettings.shared
     @State private var showsInspector = true
+    @FocusState private var timelineFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -16,6 +17,27 @@ struct VideoEditorView: View {
             VideoTimeline(doc: doc)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
+        }
+        .focusable()
+        .focused($timelineFocused)
+        .focusEffectDisabled()
+        .defaultFocus($timelineFocused, true)
+        .onKeyPress(.space) {
+            doc.togglePlay()
+            return .handled
+        }
+        .onKeyPress(.leftArrow) {
+            doc.step(by: -1.0 / 60)
+            return .handled
+        }
+        .onKeyPress(.rightArrow) {
+            doc.step(by: 1.0 / 60)
+            return .handled
+        }
+        .onKeyPress(.delete) {
+            guard doc.selectedZoom != nil else { return .ignored }
+            doc.deleteSelectedZoom()
+            return .handled
         }
         .toolbar {
             ToolbarItemGroup {
@@ -89,7 +111,6 @@ struct VideoTimeline: View {
                 }
                 .buttonStyle(.glass)
                 .controlSize(.large)
-                .keyboardShortcut(.space, modifiers: [])
                 .help(doc.isPlaying ? Text("Pause (Space)") : Text("Play (Space)"))
 
                 Text("\(formatTime(doc.currentTime)) / \(formatTime(doc.duration))")
@@ -116,22 +137,6 @@ struct VideoTimeline: View {
                 }
                 .pickerStyle(.menu)
                 .fixedSize()
-                Button("Previous Frame") { doc.step(by: -1.0 / 60) }
-                    .keyboardShortcut(.leftArrow, modifiers: [])
-                    .opacity(0)
-                    .frame(width: 0)
-                    .accessibilityHidden(true)
-                Button("Next Frame") { doc.step(by: 1.0 / 60) }
-                    .keyboardShortcut(.rightArrow, modifiers: [])
-                    .opacity(0)
-                    .frame(width: 0)
-                    .accessibilityHidden(true)
-                Button("Delete Zoom") { doc.deleteSelectedZoom() }
-                    .keyboardShortcut(.delete, modifiers: [])
-                    .disabled(doc.selectedZoom == nil)
-                    .opacity(0)
-                    .frame(width: 0)
-                    .accessibilityHidden(true)
             }
             TrimTrack(doc: doc)
                 .frame(height: 44)
@@ -322,7 +327,7 @@ struct VideoInspector: View {
                                                   lineWidth: doc.edits.background == style ? 2.5 : 1))
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(Text("Background \(index + 1)"))
+                        .accessibilityLabel(Text(BackgroundStyle.names[index]))
                         .accessibilityAddTraits(doc.edits.background == style ? .isSelected : [])
                     }
                 }
