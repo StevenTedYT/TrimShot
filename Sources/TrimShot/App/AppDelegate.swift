@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 MainMenuBuilder.refreshCaptureMenu(target: self)
             }
         Permissions.requestScreenRecordingIfNeeded()
+        LaunchAtLogin.enableOnFirstLaunch()
         #if DEBUG
         writeSettingsSnapshotIfRequested()
         #endif

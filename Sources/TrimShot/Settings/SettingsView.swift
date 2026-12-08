@@ -102,9 +102,31 @@ private extension View {
 
 struct GeneralSettingsView: View {
     @ObservedObject private var settings = AppSettings.shared
+    @State private var launchAtLogin = LaunchAtLogin.isEnabled
+    @State private var launchNeedsApproval = LaunchAtLogin.needsApproval
 
     var body: some View {
         Form {
+            Section {
+                Toggle(isOn: Binding(get: { launchAtLogin }, set: setLaunchAtLogin)) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Open at login")
+                        if launchNeedsApproval {
+                            Label {
+                                Text("Allow TrimShot in Login Items to finish")
+                            } icon: {
+                                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                            }
+                            .font(.caption)
+                            .foregroundStyle(.primary)
+                        }
+                    }
+                }
+                if launchNeedsApproval {
+                    Button("Open Login Items Settings…") { LaunchAtLogin.openLoginItemsSettings() }
+                }
+            }
+
             Section("Saving") {
                 LabeledContent("Save to") {
                     HStack {
@@ -139,6 +161,23 @@ struct GeneralSettingsView: View {
             }
         }
         .settingsPane()
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            refreshLaunchAtLogin()
+        }
+    }
+
+    private func refreshLaunchAtLogin() {
+        launchAtLogin = LaunchAtLogin.isEnabled
+        launchNeedsApproval = LaunchAtLogin.needsApproval
+    }
+
+    private func setLaunchAtLogin(_ enabled: Bool) {
+        let ok = LaunchAtLogin.setEnabled(enabled)
+        refreshLaunchAtLogin()
+        if !ok {
+            ErrorAlert.show("TrimShot couldn’t change its login item.",
+                            detail: "Change it in System Settings › General › Login Items.")
+        }
     }
 
     private func chooseFolder() {
