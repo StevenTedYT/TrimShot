@@ -90,12 +90,12 @@ enum CaptureAction: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .area: return "Capture Area"
-        case .window: return "Capture Window"
-        case .fullscreen: return "Capture Fullscreen"
-        case .scrolling: return "Scrolling Capture"
-        case .captureText: return "Capture Text"
-        case .recordScreen: return "Record Screen"
+        case .area: return String(localized: "Capture Area")
+        case .window: return String(localized: "Capture Window")
+        case .fullscreen: return String(localized: "Capture Fullscreen")
+        case .scrolling: return String(localized: "Scrolling Capture")
+        case .captureText: return String(localized: "Capture Text")
+        case .recordScreen: return String(localized: "Record Screen")
         }
     }
 
