@@ -3,6 +3,7 @@ import SwiftUI
 
 struct VideoEditorView: View {
     @ObservedObject var doc: VideoEditorDocument
+    @ObservedObject private var settings = AppSettings.shared
     @State private var showsInspector = true
 
     var body: some View {
@@ -17,6 +18,28 @@ struct VideoEditorView: View {
                 .padding(.vertical, 12)
         }
         .toolbar {
+            ToolbarItemGroup {
+                Button {
+                    doc.export(to: .clipboard)
+                } label: {
+                    Label("Copy", systemImage: "doc.on.doc")
+                }
+                .keyboardShortcut("c", modifiers: [.command, .shift])
+                .help(Text("Copy the exported video (⇧⌘C)"))
+                Button {
+                    chooseExportFile()
+                } label: {
+                    Label("Export…", systemImage: "square.and.arrow.up")
+                }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+                .help(Text("Export to a location you choose (⇧⌘E)"))
+            }
+            ToolbarItem {
+                Button("Save") { doc.export(to: .folder) }
+                    .buttonStyle(.glassProminent)
+                    .keyboardShortcut("s", modifiers: .command)
+                    .help(Text("Export to your recordings folder (⌘S)"))
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     showsInspector.toggle()
@@ -30,6 +53,29 @@ struct VideoEditorView: View {
             VideoInspector(doc: doc)
                 .inspectorColumnWidth(min: 240, ideal: 270, max: 340)
         }
+        .sheet(isPresented: Binding(get: { doc.exportProgress != nil }, set: { _ in })) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Exporting \(settings.videoFormat.label)…").font(.headline)
+                ProgressView(value: doc.exportProgress ?? 0)
+                    .frame(width: 320)
+                HStack {
+                    Spacer()
+                    Button("Cancel", role: .cancel) { doc.cancelExport() }
+                        .keyboardShortcut(.cancelAction)
+                }
+            }
+            .padding(20)
+        }
+    }
+
+    private func chooseExportFile() {
+        let panel = NSSavePanel()
+        let format = settings.videoFormat
+        panel.allowedContentTypes = [format.utType]
+        panel.nameFieldStringValue = "\(doc.folder.lastPathComponent).\(format.fileExtension)"
+        panel.directoryURL = settings.recordingDirectory
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        doc.export(to: .file(url))
     }
 }
 
@@ -42,6 +88,7 @@ func formatTime(_ seconds: Double) -> String {
 
 struct VideoTimeline: View {
     @ObservedObject var doc: VideoEditorDocument
+    @ObservedObject private var settings = AppSettings.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -62,9 +109,26 @@ struct VideoTimeline: View {
                     .font(.body.monospacedDigit())
                     .accessibilityLabel(Text("Time \(formatTime(doc.currentTime)) of \(formatTime(doc.duration))"))
                 Spacer()
+                Button {
+                    doc.addZoom()
+                } label: {
+                    Label("Add Zoom", systemImage: "plus.magnifyingglass")
+                }
+                .help(Text("Add a zoom at the playhead"))
+                Button {
+                    doc.applySmartZooms()
+                } label: {
+                    Label("Smart Zoom", systemImage: "wand.and.sparkles")
+                }
+                .help(Text("Replace zooms with ones made from your clicks and typing"))
                 Text("Trimmed length \(formatTime(doc.trimEnd - doc.edits.trimStart))")
                     .font(.callout.monospacedDigit())
                     .foregroundStyle(.secondary)
+                Picker("Export format", selection: $settings.videoFormat) {
+                    ForEach(VideoFormat.allCases) { Text($0.label).tag($0) }
+                }
+                .pickerStyle(.menu)
+                .fixedSize()
                 Button("Previous Frame") { doc.step(by: -1.0 / 60) }
                     .keyboardShortcut(.leftArrow, modifiers: [])
                     .opacity(0)
@@ -75,9 +139,17 @@ struct VideoTimeline: View {
                     .opacity(0)
                     .frame(width: 0)
                     .accessibilityHidden(true)
+                Button("Delete Zoom") { doc.deleteSelectedZoom() }
+                    .keyboardShortcut(.delete, modifiers: [])
+                    .disabled(doc.selectedZoom == nil)
+                    .opacity(0)
+                    .frame(width: 0)
+                    .accessibilityHidden(true)
             }
             TrimTrack(doc: doc)
                 .frame(height: 44)
+            ZoomTrack(doc: doc)
+                .frame(height: 28)
         }
     }
 }
@@ -151,11 +223,103 @@ struct TrimTrack: View {
     }
 }
 
+struct ZoomTrack: View {
+    @ObservedObject var doc: VideoEditorDocument
+    @State private var dragOrigin: (id: ZoomSegment.ID, start: Double)?
+
+    var body: some View {
+        GeometryReader { geo in
+            let width = max(geo.size.width, 1)
+            let perSecond = width / CGFloat(max(doc.duration, 0.001))
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(.quinary)
+                    .contentShape(Rectangle())
+                    .onTapGesture(count: 2) { location in
+                        doc.seek(to: Double(location.x / perSecond))
+                        doc.addZoom()
+                    }
+                    .onTapGesture { doc.selectedZoom = nil }
+                    .accessibilityHidden(true)
+                ForEach(doc.edits.zooms) { zoom in
+                    segment(zoom, perSecond: perSecond)
+                }
+            }
+            .coordinateSpace(.named("zooms"))
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Zooms"))
+    }
+
+    private func segment(_ zoom: ZoomSegment, perSecond: CGFloat) -> some View {
+        let selected = doc.selectedZoom == zoom.id
+        let width = max(CGFloat(zoom.length) * perSecond, 16)
+        return ZStack {
+            RoundedRectangle(cornerRadius: 6)
+                .fill(Color.orange.opacity(selected ? 0.9 : 0.6))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(selected ? Color.primary : .clear, lineWidth: 1.5))
+            Label(String(format: "%.1f×", zoom.scale), systemImage: "plus.magnifyingglass")
+                .font(.caption.weight(.semibold).monospacedDigit())
+                .foregroundStyle(.black.opacity(0.85))
+                .labelStyle(.titleAndIcon)
+                .lineLimit(1)
+                .opacity(width > 60 ? 1 : 0)
+            HStack {
+                edge { doc.edits.zooms.setStart(zoom.id, to: Double($0) / Double(perSecond), duration: doc.duration) }
+                Spacer()
+                edge { doc.edits.zooms.setEnd(zoom.id, to: Double($0) / Double(perSecond), duration: doc.duration) }
+            }
+        }
+        .frame(width: width)
+        .offset(x: CGFloat(zoom.start) * perSecond)
+        .gesture(DragGesture(minimumDistance: 2, coordinateSpace: .named("zooms"))
+            .onChanged { value in
+                if dragOrigin?.id != zoom.id { dragOrigin = (zoom.id, zoom.start) }
+                let start = (dragOrigin?.start ?? zoom.start) + Double(value.translation.width / perSecond)
+                doc.edits.zooms.move(zoom.id, to: start, duration: doc.duration)
+                doc.selectedZoom = zoom.id
+            }
+            .onEnded { _ in dragOrigin = nil })
+        .onTapGesture { doc.selectedZoom = zoom.id }
+        .accessibilityElement()
+        .accessibilityLabel(Text("Zoom \(String(format: "%.1f", zoom.scale)) times, from \(formatTime(zoom.start)) to \(formatTime(zoom.end))"))
+        .accessibilityAddTraits(selected ? [.isSelected, .isButton] : .isButton)
+        .accessibilityAction { doc.selectedZoom = zoom.id }
+        .accessibilityAction(named: Text("Delete")) {
+            doc.selectedZoom = zoom.id
+            doc.deleteSelectedZoom()
+        }
+    }
+
+    private func edge(_ onDrag: @escaping (CGFloat) -> Void) -> some View {
+        Rectangle()
+            .fill(Color.clear)
+            .frame(width: 8)
+            .contentShape(Rectangle())
+            .onHover { inside in if inside { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() } }
+            .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .named("zooms")).onChanged { onDrag($0.location.x) })
+    }
+}
+
 struct VideoInspector: View {
     @ObservedObject var doc: VideoEditorDocument
 
     var body: some View {
         Form {
+            if let index = doc.selectedZoomIndex {
+                Section("Zoom") {
+                    Slider(value: $doc.edits.zooms[index].scale, in: 1.2...4) {
+                        Text("Amount")
+                    }
+                    Toggle("Follow cursor", isOn: Binding(
+                        get: { doc.edits.zooms[index].center == nil },
+                        set: { follow in
+                            doc.edits.zooms[index].center = follow ? nil : CGPoint(x: 0.5, y: 0.5)
+                        }))
+                    Button("Delete Zoom", role: .destructive) { doc.deleteSelectedZoom() }
+                }
+            }
+
             Section("Background") {
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(32), spacing: 10), count: 6), spacing: 10) {
                     ForEach(Array(BackgroundStyle.presets.enumerated()), id: \.offset) { index, style in

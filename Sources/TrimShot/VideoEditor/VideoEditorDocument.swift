@@ -1,4 +1,5 @@
 import AVFoundation
+import AppKit
 import Combine
 import Foundation
 
@@ -24,6 +25,15 @@ final class VideoEditorDocument: ObservableObject {
     }
     @Published private(set) var currentTime: Double = 0
     @Published private(set) var isPlaying = false
+    @Published var selectedZoom: ZoomSegment.ID?
+    @Published private(set) var exportProgress: Double?
+    private var exportTask: Task<Void, Never>?
+
+    enum ExportDestination {
+        case folder
+        case clipboard
+        case file(URL)
+    }
 
     private var timeObserver: Any?
     private var saveWork: DispatchWorkItem?
@@ -50,7 +60,12 @@ final class VideoEditorDocument: ObservableObject {
         self.events = events
         assetDuration = duration
         self.duration = duration.seconds
-        let edits = RecordingEdits.load(from: folder)
+        var edits = RecordingEdits.load(from: folder)
+        let needsAutoZoom = !edits.autoZoomApplied
+        if needsAutoZoom {
+            edits.zooms = SmartZoom.segments(from: events.events, duration: duration.seconds)
+            edits.autoZoomApplied = true
+        }
         self.edits = edits
         composer = FrameComposer(sourceSize: sourceSize, captureRect: events.captureRect, events: events.events,
                                  duration: duration.seconds, edits: edits)
@@ -65,9 +80,11 @@ final class VideoEditorDocument: ObservableObject {
             MainActor.assumeIsolated { self?.tick(time.seconds) }
         }
         seek(to: edits.trimStart)
+        if needsAutoZoom { scheduleSave() }
     }
 
     func close() {
+        exportTask?.cancel()
         player.pause()
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         timeObserver = nil
@@ -104,6 +121,78 @@ final class VideoEditorDocument: ObservableObject {
     func setTrimEnd(_ time: Double) {
         edits.setTrimEnd(time, duration: duration)
         seek(to: trimEnd)
+    }
+
+    func export(to destination: ExportDestination) {
+        guard exportTask == nil else { return }
+        if isPlaying { togglePlay() }
+        let format = AppSettings.shared.videoFormat
+        let url: URL
+        switch destination {
+        case .folder:
+            url = VideoExporter.uniqueURL(named: folder.lastPathComponent, format: format,
+                                          in: AppSettings.shared.recordingDirectory)
+        case .clipboard:
+            let temp = FileManager.default.temporaryDirectory.appendingPathComponent("TrimShot", isDirectory: true)
+            try? FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
+            url = temp.appendingPathComponent("\(folder.lastPathComponent).\(format.fileExtension)")
+        case .file(let chosen):
+            url = chosen
+        }
+        exportProgress = 0
+        exportTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer {
+                exportProgress = nil
+                exportTask = nil
+            }
+            do {
+                try await VideoExporter.export(self, as: format, to: url) { [weak self] in self?.exportProgress = $0 }
+                finishExport(url, destination: destination)
+            } catch is CancellationError {
+                try? FileManager.default.removeItem(at: url)
+            } catch {
+                try? FileManager.default.removeItem(at: url)
+                ErrorAlert.show(String(localized: "The video couldn’t be exported."), detail: error.localizedDescription)
+            }
+        }
+    }
+
+    func cancelExport() {
+        exportTask?.cancel()
+    }
+
+    private func finishExport(_ url: URL, destination: ExportDestination) {
+        switch destination {
+        case .clipboard:
+            let pasteboard = NSPasteboard.general
+            pasteboard.clearContents()
+            pasteboard.writeObjects([url as NSURL])
+            HUD.show(String(localized: "Copied"), detail: url.lastPathComponent, symbol: "doc.on.doc.fill")
+        case .folder, .file:
+            HUD.show(String(localized: "Saved to \(url.deletingLastPathComponent().lastPathComponent)"),
+                     detail: url.lastPathComponent, symbol: "square.and.arrow.down.fill")
+            if AppSettings.shared.showRecordingsInFinder { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+        }
+    }
+
+    func addZoom() {
+        selectedZoom = edits.zooms.insertZoom(at: currentTime, duration: duration)
+    }
+
+    func applySmartZooms() {
+        edits.zooms = SmartZoom.segments(from: events.events, duration: duration)
+        selectedZoom = nil
+    }
+
+    func deleteSelectedZoom() {
+        guard let selectedZoom else { return }
+        edits.zooms.removeAll { $0.id == selectedZoom }
+        self.selectedZoom = nil
+    }
+
+    var selectedZoomIndex: Int? {
+        selectedZoom.flatMap { id in edits.zooms.firstIndex { $0.id == id } }
     }
 
     private func tick(_ time: Double) {

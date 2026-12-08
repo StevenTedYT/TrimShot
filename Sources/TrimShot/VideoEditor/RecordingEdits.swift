@@ -45,6 +45,8 @@ struct RecordingEdits: Codable, Equatable {
     var cursorScale = 1.5
     var cursorSmoothing = 0.5
     var showsClicks = true
+    var zooms: [ZoomSegment] = []
+    var autoZoomApplied = false
 
     func end(duration: Double) -> Double { min(trimEnd ?? duration, duration) }
 
@@ -67,6 +69,25 @@ struct RecordingEdits: Codable, Equatable {
     static func load(from folder: URL) -> RecordingEdits {
         let url = folder.appendingPathComponent(fileName)
         return (try? JSONDecoder().decode(Self.self, from: Data(contentsOf: url))) ?? RecordingEdits()
+    }
+}
+
+extension RecordingEdits {
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = RecordingEdits()
+        trimStart = try c.decodeIfPresent(Double.self, forKey: .trimStart) ?? d.trimStart
+        trimEnd = try c.decodeIfPresent(Double.self, forKey: .trimEnd)
+        background = try c.decodeIfPresent(BackgroundStyle.self, forKey: .background) ?? d.background
+        padding = try c.decodeIfPresent(Double.self, forKey: .padding) ?? d.padding
+        cornerRadius = try c.decodeIfPresent(Double.self, forKey: .cornerRadius) ?? d.cornerRadius
+        shadow = try c.decodeIfPresent(Double.self, forKey: .shadow) ?? d.shadow
+        showsCursor = try c.decodeIfPresent(Bool.self, forKey: .showsCursor) ?? d.showsCursor
+        cursorScale = try c.decodeIfPresent(Double.self, forKey: .cursorScale) ?? d.cursorScale
+        cursorSmoothing = try c.decodeIfPresent(Double.self, forKey: .cursorSmoothing) ?? d.cursorSmoothing
+        showsClicks = try c.decodeIfPresent(Bool.self, forKey: .showsClicks) ?? d.showsClicks
+        zooms = try c.decodeIfPresent([ZoomSegment].self, forKey: .zooms) ?? d.zooms
+        autoZoomApplied = try c.decodeIfPresent(Bool.self, forKey: .autoZoomApplied) ?? d.autoZoomApplied
     }
 }
 

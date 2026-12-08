@@ -67,6 +67,12 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
             try? await Task.sleep(for: .seconds(3))
             guard let window else { return }
             await snapshotWindow(window, to: path)
+            for format in (ProcessInfo.processInfo.environment["TRIMSHOT_VIDEO_EXPORT"] ?? "").split(separator: ",") {
+                guard let format = VideoFormat(rawValue: String(format)) else { continue }
+                AppSettings.shared.videoFormat = format
+                doc.export(to: .folder)
+                while doc.exportProgress != nil { try? await Task.sleep(for: .milliseconds(200)) }
+            }
         }
     }
     #endif

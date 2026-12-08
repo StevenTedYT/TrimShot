@@ -47,10 +47,21 @@ final class FrameComposer: @unchecked Sendable {
 
         var content = source.transformed(by: CGAffineTransform(translationX: -source.extent.minX, y: -source.extent.minY))
         if edits.showsClicks { content = clicks(at: time, cursorScale: edits.cursorScale).composited(over: content) }
-        if edits.showsCursor, let p = path.position(at: time) {
-            content = cursorImage(at: p, scale: edits.cursorScale).composited(over: content)
+        let pointer = path.position(at: time)
+        if edits.showsCursor, let pointer {
+            content = cursorImage(at: pointer, scale: edits.cursorScale).composited(over: content)
         }
         content = content.cropped(to: CGRect(origin: .zero, size: sourceSize))
+        let zoom = ZoomTimeline.state(at: time, segments: edits.zooms, cursor: pointer)
+        if zoom.scale > 1.001 {
+            let viewport = CGSize(width: sourceSize.width / zoom.scale, height: sourceSize.height / zoom.scale)
+            let origin = CGPoint(x: zoom.center.x * sourceSize.width - viewport.width / 2,
+                                 y: (1 - zoom.center.y) * sourceSize.height - viewport.height / 2)
+            content = content
+                .transformed(by: CGAffineTransform(translationX: -origin.x, y: -origin.y))
+                .transformed(by: CGAffineTransform(scaleX: zoom.scale, y: zoom.scale))
+                .cropped(to: CGRect(origin: .zero, size: sourceSize))
+        }
 
         let canvas = CGRect(origin: .zero, size: outputSize)
         let shortSide = min(outputSize.width, outputSize.height)
