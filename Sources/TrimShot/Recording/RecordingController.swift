@@ -15,6 +15,7 @@ final class RecordingController: ObservableObject {
     @Published private(set) var state: State = .idle
 
     private var session: RecordingSession?
+    private var inputRecorder: InputEventRecorder?
     private var accumulated: TimeInterval = 0
     private var segmentStart: Date?
 
@@ -28,14 +29,14 @@ final class RecordingController: ObservableObject {
         guard state == .idle else { return }
         RecordingControlBar.shared.show(on: source.screen)
         do {
-            try await begin(try await source.target())
+            try await begin(try await source.target(), captureRect: source.captureRect)
         } catch {
             RecordingControlBar.shared.hide()
             throw error
         }
     }
 
-    private func begin(_ target: RecordingTarget) async throws {
+    private func begin(_ target: RecordingTarget, captureRect: CGRect) async throws {
         let settings = AppSettings.shared
         let folder = try Self.makeProjectFolder(in: settings.recordingDirectory)
         let microphone = settings.recordMicrophone && OptionalPermission.microphone.isGranted
@@ -46,6 +47,11 @@ final class RecordingController: ObservableObject {
         }
         try await session.start()
         self.session = session
+        let recorder = InputEventRecorder(captureRect: captureRect) { [weak session] in
+            session?.mediaTime(atHostTime: RecordingSession.now)?.seconds
+        }
+        recorder.start(recordKeys: settings.recordKeystrokes && OptionalPermission.inputMonitoring.isGranted)
+        inputRecorder = recorder
         accumulated = 0
         segmentStart = Date()
         state = .recording
@@ -71,12 +77,19 @@ final class RecordingController: ObservableObject {
     func stop() {
         guard let session else { return }
         self.session = nil
+        let recorder = inputRecorder
+        inputRecorder = nil
+        recorder?.stop()
         segmentStart = nil
         state = .idle
         RecordingControlBar.shared.hide()
         Task {
             do {
                 let url = try await session.stop()
+                if let recorder {
+                    try RecordingEvents(captureRect: recorder.captureRect, events: recorder.events)
+                        .save(in: url.deletingLastPathComponent())
+                }
                 HUD.show(String(localized: "Recording Saved"), detail: url.deletingLastPathComponent().lastPathComponent)
                 if AppSettings.shared.showRecordingsInFinder { NSWorkspace.shared.activateFileViewerSelecting([url]) }
             } catch {
@@ -98,6 +111,16 @@ final class RecordingController: ObservableObject {
 enum RecordingSource {
     case display(NSScreen, rect: CGRect?)
     case window(SCWindow)
+
+    var captureRect: CGRect {
+        switch self {
+        case .display(let screen, let rect):
+            let full = CGRect(origin: screen.cgOrigin, size: screen.frame.size)
+            return rect.map { $0.offsetBy(dx: full.minX, dy: full.minY) } ?? full
+        case .window(let window):
+            return window.frame
+        }
+    }
 
     var screen: NSScreen {
         switch self {

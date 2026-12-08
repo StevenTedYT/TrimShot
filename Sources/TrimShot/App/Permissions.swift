@@ -4,22 +4,43 @@ import ApplicationServices
 
 enum OptionalPermission {
     case microphone
+    case inputMonitoring
 
-    var isGranted: Bool { AVCaptureDevice.authorizationStatus(for: mediaType) == .authorized }
-    var isDenied: Bool {
-        let status = AVCaptureDevice.authorizationStatus(for: mediaType)
-        return status == .denied || status == .restricted
+    private static let askedInputMonitoringKey = "askedInputMonitoring"
+
+    var isGranted: Bool {
+        switch self {
+        case .microphone: return AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+        case .inputMonitoring: return CGPreflightListenEventAccess()
+        }
     }
 
-    private var mediaType: AVMediaType { .audio }
+    var isDenied: Bool {
+        switch self {
+        case .microphone:
+            let status = AVCaptureDevice.authorizationStatus(for: .audio)
+            return status == .denied || status == .restricted
+        case .inputMonitoring:
+            return UserDefaults.standard.bool(forKey: Self.askedInputMonitoringKey) && !isGranted
+        }
+    }
 
     func request() async -> Bool {
-        await AVCaptureDevice.requestAccess(for: mediaType)
+        switch self {
+        case .microphone:
+            return await AVCaptureDevice.requestAccess(for: .audio)
+        case .inputMonitoring:
+            UserDefaults.standard.set(true, forKey: Self.askedInputMonitoringKey)
+            return CGRequestListenEventAccess()
+        }
     }
 
     @MainActor
     func openSettings() {
-        Permissions.open("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
+        switch self {
+        case .microphone: Permissions.open("x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")
+        case .inputMonitoring: Permissions.open("x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent")
+        }
     }
 }
 

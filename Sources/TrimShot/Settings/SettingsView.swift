@@ -238,6 +238,17 @@ struct RecordingSettingsView: View {
             }
 
             Section {
+                PermissionToggle("Record keystrokes", permission: .inputMonitoring, isOn: $settings.recordKeystrokes)
+            } header: {
+                Text("Keyboard")
+            } footer: {
+                Text("Lets the editor show the keys you press and zoom where you type. Passwords are never recorded.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Section {
                 Toggle("Count down 3 seconds before recording", isOn: $settings.recordingCountdown)
             } footer: {
                 Text("Press \(CaptureAction.recordScreen.hotKey?.display ?? "the Record Screen shortcut") again or click the menu bar icon to stop.")
@@ -395,6 +406,7 @@ struct PermissionsSettingsView: View {
     @State private var screenRecording = Permissions.hasScreenRecording
     @State private var accessibility = Permissions.hasAccessibility
     @State private var microphone = OptionalPermission.microphone.isGranted
+    @State private var inputMonitoring = OptionalPermission.inputMonitoring.isGranted
 
     var body: some View {
         Form {
@@ -407,12 +419,10 @@ struct PermissionsSettingsView: View {
                     Permissions.requestAccessibility()
                     Permissions.openAccessibilitySettings()
                 }
-                permissionRow("Microphone", granted: microphone, note: "Only to record your voice with the screen") {
-                    Task { @MainActor in
-                        if !(await OptionalPermission.microphone.request()) { OptionalPermission.microphone.openSettings() }
-                        microphone = OptionalPermission.microphone.isGranted
-                    }
-                }
+                optionalRow("Microphone", permission: .microphone, granted: $microphone,
+                            note: "Only to record your voice with the screen")
+                optionalRow("Input Monitoring", permission: .inputMonitoring, granted: $inputMonitoring,
+                            note: "Only to show the keys you press in recordings")
             }
         }
         .settingsPane()
@@ -420,6 +430,18 @@ struct PermissionsSettingsView: View {
             screenRecording = Permissions.hasScreenRecording
             accessibility = Permissions.hasAccessibility
             microphone = OptionalPermission.microphone.isGranted
+            inputMonitoring = OptionalPermission.inputMonitoring.isGranted
+        }
+    }
+
+    private func optionalRow(_ title: String, permission: OptionalPermission, granted: Binding<Bool>,
+                             note: String) -> some View {
+        permissionRow(title, granted: granted.wrappedValue, note: note) {
+            Task { @MainActor in
+                let allowed = permission.isDenied ? false : await permission.request()
+                if !allowed { permission.openSettings() }
+                granted.wrappedValue = permission.isGranted
+            }
         }
     }
 
