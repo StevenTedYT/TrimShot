@@ -138,6 +138,14 @@ struct GeneralSettingsView: View {
                         .monospacedDigit()
                         .textSelection(.enabled)
                 }
+                LabeledContent("Made by") {
+                    HStack(spacing: 4) {
+                        Link("StevenTed", destination: URL(string: "https://github.com/StevenTedYT")!)
+                        Text("and")
+                            .foregroundStyle(.secondary)
+                        Link("tanukii", destination: URL(string: "https://untanukii.tech")!)
+                    }
+                }
             }
         }
         .settingsPane()
