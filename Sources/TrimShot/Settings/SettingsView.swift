@@ -291,7 +291,12 @@ struct RecordingSettingsView: View {
             }
 
             Section {
-                Toggle("Count down 3 seconds before recording", isOn: $settings.recordingCountdown)
+                Picker("Countdown", selection: $settings.countdownSeconds) {
+                    Text("Off").tag(0)
+                    ForEach(AppSettings.countdownChoices.filter { $0 > 0 }, id: \.self) { seconds in
+                        Text("\(seconds) seconds").tag(seconds)
+                    }
+                }
             } footer: {
                 Text("Press \(CaptureAction.recordScreen.hotKey?.display ?? "the Record Screen shortcut") again or click the menu bar icon to stop.")
                     .font(.caption)

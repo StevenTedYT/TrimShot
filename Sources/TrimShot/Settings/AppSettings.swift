@@ -69,8 +69,10 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(recordKeystrokes, forKey: Keys.recordKeystrokes) }
     }
 
-    @Published var recordingCountdown: Bool {
-        didSet { defaults.set(recordingCountdown, forKey: Keys.recordingCountdown) }
+    static let countdownChoices = [0, 3, 5, 10]
+
+    @Published var countdownSeconds: Int {
+        didSet { defaults.set(countdownSeconds, forKey: Keys.countdownSeconds) }
     }
 
     /// Capture shortcuts by `CaptureAction.rawValue`; a missing entry means "no shortcut".
@@ -117,6 +119,7 @@ final class AppSettings: ObservableObject {
         static let showRecordingsInFinder = "showRecordingsInFinder"
         static let recordMicrophone = "recordMicrophone"
         static let recordingCountdown = "recordingCountdown"
+        static let countdownSeconds = "countdownSeconds"
         static let recordKeystrokes = "recordKeystrokes"
         static let recordCamera = "recordCamera"
         static let keystrokeMode = "keystrokeMode"
@@ -148,7 +151,8 @@ final class AppSettings: ObservableObject {
         keystrokeMode = KeystrokeMode(rawValue: defaults.string(forKey: Keys.keystrokeMode) ?? "") ?? .all
         recordCamera = defaults.bool(forKey: Keys.recordCamera)
         recordKeystrokes = defaults.bool(forKey: Keys.recordKeystrokes)
-        recordingCountdown = defaults.object(forKey: Keys.recordingCountdown) as? Bool ?? true
+        countdownSeconds = defaults.object(forKey: Keys.countdownSeconds) as? Int
+            ?? ((defaults.object(forKey: Keys.recordingCountdown) as? Bool ?? true) ? 3 : 0)
         imageFormat = ImageFormat(rawValue: defaults.string(forKey: Keys.imageFormat) ?? "") ?? .png
         playSound = defaults.object(forKey: Keys.playSound) as? Bool ?? true
         autoCloseSeconds = defaults.object(forKey: Keys.autoClose) as? Int ?? 0

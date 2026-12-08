@@ -119,8 +119,9 @@ final class CaptureCoordinator {
         }
         restoreFrontApp()
         guard let source else { return }
-        if AppSettings.shared.recordingCountdown {
-            guard await Countdown.run(on: source.screen) else { return }
+        let countdown = AppSettings.shared.countdownSeconds
+        if countdown > 0 {
+            guard await Countdown.run(on: source.screen, seconds: countdown) else { return }
         }
         try await RecordingController.shared.start(source)
     }
