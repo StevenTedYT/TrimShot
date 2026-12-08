@@ -152,15 +152,13 @@ struct VideoTimeline: View {
                          title: { String(format: "%.1f×", $0.scale) },
                          description: { Text("Zoom \(String(format: "%.1f", $0.scale)) times, from \(formatTime($0.start)) to \(formatTime($0.end))") },
                          onAdd: { doc.seek(to: $0); doc.addZoom() },
-                         onDelete: { doc.deleteSelectedZoom() })
-                .frame(height: 28)
+                         onDelete: { doc.deleteSelectedZoom() }, rowHeight: 28)
             SegmentTrack(items: $doc.edits.blurs, selection: $doc.selectedBlur, duration: doc.duration,
                          color: .teal, name: Text("Blurred areas"), symbol: "eye.slash",
                          title: { $0.isTracked ? String(localized: "Tracked") : String(localized: "Blur") },
                          description: { Text("Blurred area from \(formatTime($0.start)) to \(formatTime($0.end))") },
                          onAdd: { doc.seek(to: $0); doc.addBlur() },
-                         onDelete: { doc.deleteSelectedBlur() })
-                .frame(height: 24)
+                         onDelete: { doc.deleteSelectedBlur() }, rowHeight: 24)
         }
     }
 }
@@ -245,14 +243,18 @@ struct SegmentTrack<Item: TimelineSegment>: View {
     let description: (Item) -> Text
     let onAdd: (Double) -> Void
     let onDelete: () -> Void
+    var rowHeight: CGFloat = 26
     @State private var dragOrigin: (id: UUID, start: Double)?
     @State private var space = UUID()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let lanes = [Item].lanes(for: items)
+        let laneCount = max(1, (lanes.values.max() ?? 0) + 1)
         GeometryReader { geo in
             let width = max(geo.size.width, 1)
             let perSecond = width / CGFloat(max(duration, 0.001))
-            ZStack(alignment: .leading) {
+            ZStack(alignment: .topLeading) {
                 RoundedRectangle(cornerRadius: 6)
                     .fill(.quinary)
                     .contentShape(Rectangle())
@@ -261,10 +263,13 @@ struct SegmentTrack<Item: TimelineSegment>: View {
                     .accessibilityHidden(true)
                 ForEach(items) { item in
                     segment(item, perSecond: perSecond)
+                        .offset(y: CGFloat(lanes[item.id] ?? 0) * rowHeight)
                 }
             }
             .coordinateSpace(.named(space))
         }
+        .frame(height: CGFloat(laneCount) * rowHeight)
+        .animation(reduceMotion ? nil : .snappy, value: laneCount)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(name)
     }
@@ -288,7 +293,7 @@ struct SegmentTrack<Item: TimelineSegment>: View {
                 edge { items.setEnd(item.id, to: Double($0 / perSecond), duration: duration) }
             }
         }
-        .frame(width: width)
+        .frame(width: width, height: rowHeight - 2)
         .offset(x: CGFloat(item.start) * perSecond)
         .gesture(DragGesture(minimumDistance: 2, coordinateSpace: .named(space))
             .onChanged { value in

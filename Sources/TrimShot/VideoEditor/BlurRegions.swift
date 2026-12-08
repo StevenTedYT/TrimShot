@@ -15,6 +15,8 @@ enum BlurStyle: String, Codable, CaseIterable, Identifiable {
 }
 
 struct BlurRegion: Codable, Equatable, TimelineSegment {
+    static let allowsOverlap = true
+
     var id = UUID()
     var start: Double
     var end: Double

@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 
 protocol TimelineSegment: Identifiable where ID == UUID {
+    static var allowsOverlap: Bool { get }
     var start: Double { get set }
     var end: Double { get set }
 }
@@ -11,6 +12,8 @@ extension TimelineSegment {
 }
 
 struct ZoomSegment: Codable, Equatable, TimelineSegment {
+    static let allowsOverlap = false
+
     var id = UUID()
     var start: Double
     var end: Double
@@ -100,6 +103,7 @@ extension Array where Element: TimelineSegment {
     static var minimumZoomLength: Double { 0.5 }
 
     private func neighbours(of index: Int, duration: Double) -> (lower: Double, upper: Double) {
+        if Element.allowsOverlap { return (0, duration) }
         let sorted = enumerated().sorted { $0.element.start < $1.element.start }
         let position = sorted.firstIndex { $0.offset == index } ?? 0
         let lower = position > 0 ? sorted[position - 1].element.end : 0
@@ -114,6 +118,21 @@ extension Array where Element: TimelineSegment {
         let newStart = Swift.min(Swift.max(start, bounds.lower), Swift.max(bounds.lower, bounds.upper - length))
         self[i].start = newStart
         self[i].end = Swift.min(newStart + length, bounds.upper)
+    }
+
+    static func lanes(for items: [Element]) -> [UUID: Int] {
+        var laneEnds: [Double] = []
+        var result: [UUID: Int] = [:]
+        for item in items.sorted(by: { $0.start < $1.start }) {
+            if let lane = laneEnds.firstIndex(where: { $0 <= item.start }) {
+                laneEnds[lane] = item.end
+                result[item.id] = lane
+            } else {
+                laneEnds.append(item.end)
+                result[item.id] = laneEnds.count - 1
+            }
+        }
+        return result
     }
 
     mutating func setStart(_ id: UUID, to time: Double, duration: Double) {
@@ -131,8 +150,8 @@ extension Array where Element: TimelineSegment {
     @discardableResult
     mutating func insertSegment(at time: Double, duration: Double, length: Double,
                                 make: (Double, Double) -> Element) -> UUID? {
-        guard !contains(where: { time >= $0.start && time < $0.end }) else { return nil }
-        let next = filter { $0.start > time }.map(\.start).min() ?? duration
+        guard Element.allowsOverlap || !contains(where: { time >= $0.start && time < $0.end }) else { return nil }
+        let next = Element.allowsOverlap ? duration : filter { $0.start > time }.map(\.start).min() ?? duration
         let end = Swift.min(time + length, next)
         guard end - time >= Self.minimumZoomLength else { return nil }
         let segment = make(time, end)

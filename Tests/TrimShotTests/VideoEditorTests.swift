@@ -147,3 +147,33 @@ final class ContentTrackerTests: XCTestCase {
         XCTAssertEqual(moved.midY, found.midY, accuracy: 1e-9)
     }
 }
+
+final class OverlappingBlurTests: XCTestCase {
+    func testBlursCanBeAddedOverAnotherBlur() {
+        var blurs = [BlurRegion(start: 1, end: 5)]
+        XCTAssertNotNil(blurs.insertSegment(at: 2, duration: 10, length: 3) { BlurRegion(start: $0, end: $1) })
+        XCTAssertEqual(blurs.count, 2)
+        XCTAssertEqual(blurs.last!.end, 5)
+    }
+
+    func testBlursMoveFreelyOverEachOther() {
+        var blurs = [BlurRegion(start: 1, end: 3), BlurRegion(start: 4, end: 6)]
+        blurs.move(blurs[0].id, to: 3.5, duration: 10)
+        XCTAssertEqual(blurs[0].start, 3.5)
+        blurs.setEnd(blurs[0].id, to: 20, duration: 10)
+        XCTAssertEqual(blurs[0].end, 10)
+    }
+
+    func testOverlappingBlursGetSeparateLanes() {
+        let a = BlurRegion(start: 0, end: 4), b = BlurRegion(start: 2, end: 6), c = BlurRegion(start: 5, end: 8)
+        let lanes = [BlurRegion].lanes(for: [a, b, c])
+        XCTAssertEqual(lanes[a.id], 0)
+        XCTAssertEqual(lanes[b.id], 1)
+        XCTAssertEqual(lanes[c.id], 0)
+    }
+
+    func testZoomsStillRefuseOverlap() {
+        var zooms = [ZoomSegment(start: 1, end: 5)]
+        XCTAssertNil(zooms.insertZoom(at: 2, duration: 10))
+    }
+}
