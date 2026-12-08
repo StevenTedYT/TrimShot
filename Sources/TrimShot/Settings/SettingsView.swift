@@ -201,7 +201,7 @@ struct ShortcutsSettingsView: View {
     var body: some View {
         Form {
             Section {
-                ForEach(CaptureAction.allCases.filter(\.isAvailable)) { action in
+                ForEach(CaptureAction.allCases) { action in
                     LabeledContent {
                         ShortcutRecorder(action: action)
                     } label: {

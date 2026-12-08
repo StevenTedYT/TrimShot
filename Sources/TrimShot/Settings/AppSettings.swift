@@ -33,6 +33,22 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(autoCloseSeconds, forKey: Keys.autoClose) }
     }
 
+    @Published var recordingDirectory: URL {
+        didSet { defaults.set(recordingDirectory.path, forKey: Keys.recordingDirectory) }
+    }
+
+    @Published var recordSystemAudio: Bool {
+        didSet { defaults.set(recordSystemAudio, forKey: Keys.recordSystemAudio) }
+    }
+
+    @Published var recordMicrophone: Bool {
+        didSet { defaults.set(recordMicrophone, forKey: Keys.recordMicrophone) }
+    }
+
+    @Published var recordingCountdown: Bool {
+        didSet { defaults.set(recordingCountdown, forKey: Keys.recordingCountdown) }
+    }
+
     /// Capture shortcuts by `CaptureAction.rawValue`; a missing entry means "no shortcut".
     @Published var hotKeys: [String: HotKey] {
         didSet {
@@ -56,12 +72,26 @@ final class AppSettings: ObservableObject {
         hotKeys = map
     }
 
+    private func addRecordHotKeyOnce() {
+        guard !defaults.bool(forKey: Keys.addedRecordHotKey) else { return }
+        defaults.set(true, forKey: Keys.addedRecordHotKey)
+        guard let hotKey = CaptureAction.recordScreen.defaultHotKey,
+              hotKeys[CaptureAction.recordScreen.rawValue] == nil,
+              !hotKeys.values.contains(hotKey) else { return }
+        hotKeys[CaptureAction.recordScreen.rawValue] = hotKey
+    }
+
     private enum Keys {
         static let hotKeys = "captureHotKeys"
         static let saveDirectory = "saveDirectory"
         static let imageFormat = "imageFormat"
         static let playSound = "playSound"
         static let autoClose = "autoCloseSeconds"
+        static let recordingDirectory = "recordingDirectory"
+        static let recordSystemAudio = "recordSystemAudio"
+        static let recordMicrophone = "recordMicrophone"
+        static let recordingCountdown = "recordingCountdown"
+        static let addedRecordHotKey = "addedRecordHotKey"
     }
 
     static var defaultDirectory: URL {
@@ -75,12 +105,21 @@ final class AppSettings: ObservableObject {
         } else {
             saveDirectory = Self.defaultDirectory
         }
+        if let path = defaults.string(forKey: Keys.recordingDirectory) {
+            recordingDirectory = URL(fileURLWithPath: path, isDirectory: true)
+        } else {
+            recordingDirectory = Self.defaultDirectory
+        }
+        recordSystemAudio = defaults.object(forKey: Keys.recordSystemAudio) as? Bool ?? true
+        recordMicrophone = defaults.object(forKey: Keys.recordMicrophone) as? Bool ?? false
+        recordingCountdown = defaults.object(forKey: Keys.recordingCountdown) as? Bool ?? true
         imageFormat = ImageFormat(rawValue: defaults.string(forKey: Keys.imageFormat) ?? "") ?? .png
         playSound = defaults.object(forKey: Keys.playSound) as? Bool ?? true
         autoCloseSeconds = defaults.object(forKey: Keys.autoClose) as? Int ?? 0
         if let data = defaults.data(forKey: Keys.hotKeys),
            let stored = try? JSONDecoder().decode([String: HotKey].self, from: data) {
             hotKeys = stored
+            addRecordHotKeyOnce()
         } else {
             hotKeys = Self.defaultHotKeys
         }

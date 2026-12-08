@@ -1,0 +1,105 @@
+import AVFoundation
+import AppKit
+import ScreenCaptureKit
+
+@MainActor
+final class RecordingController: ObservableObject {
+    static let shared = RecordingController()
+
+    enum State: Equatable {
+        case idle
+        case recording
+        case paused
+    }
+
+    @Published private(set) var state: State = .idle
+
+    private var session: RecordingSession?
+    private var accumulated: TimeInterval = 0
+    private var segmentStart: Date?
+
+    var isActive: Bool { state != .idle }
+
+    var elapsed: TimeInterval {
+        accumulated + (segmentStart.map { Date().timeIntervalSince($0) } ?? 0)
+    }
+
+    func start(_ target: RecordingTarget) async throws {
+        guard state == .idle else { return }
+        let settings = AppSettings.shared
+        let folder = try Self.makeProjectFolder(in: settings.recordingDirectory)
+        let microphone = settings.recordMicrophone
+            && AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
+        let session = try RecordingSession(target: target, systemAudio: settings.recordSystemAudio,
+                                           microphone: microphone, url: folder.appendingPathComponent("raw.mov"))
+        session.onStreamStopped = { [weak self] _ in
+            Task { @MainActor in self?.stop() }
+        }
+        try await session.start()
+        self.session = session
+        accumulated = 0
+        segmentStart = Date()
+        state = .recording
+    }
+
+    func togglePause() {
+        guard let session else { return }
+        switch state {
+        case .recording:
+            session.pause()
+            accumulated = elapsed
+            segmentStart = nil
+            state = .paused
+        case .paused:
+            session.resume()
+            segmentStart = Date()
+            state = .recording
+        case .idle:
+            break
+        }
+    }
+
+    func stop() {
+        guard let session else { return }
+        self.session = nil
+        segmentStart = nil
+        state = .idle
+        Task {
+            do {
+                let url = try await session.stop()
+                HUD.show(String(localized: "Recording Saved"), detail: url.deletingLastPathComponent().lastPathComponent)
+                NSWorkspace.shared.activateFileViewerSelecting([url])
+            } catch {
+                ErrorAlert.show(String(localized: "The recording couldn’t be saved."), detail: error.localizedDescription)
+            }
+        }
+    }
+
+    private static func makeProjectFolder(in directory: URL) throws -> URL {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
+        let name = String(localized: "TrimShot Recording \(formatter.string(from: Date()))")
+        let folder = directory.appendingPathComponent(name, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }
+}
+
+extension RecordingTarget {
+    static func display(_ display: SCDisplay, screen: NSScreen, excluding apps: [SCRunningApplication],
+                        rect: CGRect? = nil) -> RecordingTarget {
+        let filter = SCContentFilter(display: display, excludingApplications: apps, exceptingWindows: [])
+        let size = (rect ?? CGRect(origin: .zero, size: display.frame.size)).size
+        let scale = screen.backingScaleFactor
+        return RecordingTarget(filter: filter, sourceRect: rect,
+                               pixelSize: CGSize(width: size.width * scale, height: size.height * scale))
+    }
+
+    static func window(_ window: SCWindow) -> RecordingTarget {
+        let filter = SCContentFilter(desktopIndependentWindow: window)
+        let scale = CGFloat(filter.pointPixelScale)
+        return RecordingTarget(filter: filter, sourceRect: nil,
+                               pixelSize: CGSize(width: filter.contentRect.width * scale,
+                                                 height: filter.contentRect.height * scale))
+    }
+}

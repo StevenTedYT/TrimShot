@@ -17,8 +17,10 @@ final class WindowPickerController {
     private var keyMonitor: Any?
     private var escape: EscapeKeyGrab?
     private(set) var hovered: Candidate?
+    let hint: String
 
-    init(content: SCShareableContent) {
+    init(content: SCShareableContent, hint: String = WindowPickerController.captureHint) {
+        self.hint = hint
         let pid = getpid()
         let byID = Dictionary(content.windows.map { ($0.windowID, $0) }, uniquingKeysWith: { a, _ in a })
         // CGWindowList is ordered front to back, which SCShareableContent is not.
@@ -51,7 +53,7 @@ final class WindowPickerController {
             overlays.append((window, view))
         }
         NSApp.activate()
-        Announcer.announce(Self.hint)
+        Announcer.announce(hint)
         escape = EscapeKeyGrab { [weak self] in self?.finish(nil) }
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             if event.keyCode == 53 {
@@ -71,7 +73,7 @@ final class WindowPickerController {
         updateHover(cgPoint: ScreenGeometry.flip(NSEvent.mouseLocation))
     }
 
-    static let hint = "Click a window to capture · Tab to choose, Return to capture · Esc to cancel"
+    nonisolated static let captureHint = "Click a window to capture · Tab to choose, Return to capture · Esc to cancel"
 
     private func cycle(backward: Bool) {
         guard !candidates.isEmpty else { return }
@@ -141,7 +143,7 @@ final class WindowPickerView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        OverlayLabel.draw(WindowPickerController.hint,
+        OverlayLabel.draw(controller?.hint ?? "",
                           at: CGPoint(x: bounds.midX, y: 40), centered: true, in: bounds, fontSize: 13)
         guard let screen, let candidate = controller?.hovered,
               let ctx = NSGraphicsContext.current?.cgContext else { return }

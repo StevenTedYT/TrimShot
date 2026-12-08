@@ -140,15 +140,16 @@ enum MainMenuBuilder {
 
     /// Capture commands with their current global shortcuts (shared by the menu bar and the status item menu).
     static func populateCaptureMenu(_ menu: NSMenu, target: AppDelegate) {
-        // Unfinished commands (screen recording) stay out of menus until they ship.
-        for action in CaptureAction.allCases where action.isAvailable {
+        let recording = RecordingController.shared.isActive
+        for action in CaptureAction.allCases {
+            let stops = action == .recordScreen && recording
             let item = NSMenuItem(
-                title: action.title,
+                title: stops ? String(localized: "Stop Recording") : action.title,
                 action: #selector(AppDelegate.performCaptureAction(_:)),
                 keyEquivalent: action.hotKey?.keyEquivalent ?? ""
             )
             item.keyEquivalentModifierMask = action.hotKey?.modifierFlags ?? []
-            item.image = NSImage(systemSymbolName: action.symbol, accessibilityDescription: nil)
+            item.image = NSImage(systemSymbolName: stops ? "stop.circle" : action.symbol, accessibilityDescription: nil)
             item.representedObject = action.rawValue
             item.target = target
             menu.addItem(item)

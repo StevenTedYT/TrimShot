@@ -6,6 +6,8 @@ import Combine
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
     private var hotKeyObserver: AnyCancellable?
+    private var recordingObserver: AnyCancellable?
+    private var recordingTimer: Timer?
 
     static func main() {
         let app = NSApplication.shared
@@ -28,14 +30,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 statusItem?.menu = buildStatusMenu()
                 MainMenuBuilder.refreshCaptureMenu(target: self)
             }
+        recordingObserver = RecordingController.shared.$state
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.recordingStateChanged() }
         Permissions.requestScreenRecordingIfNeeded()
         LaunchAtLogin.enableOnFirstLaunch()
         #if DEBUG
         writeSettingsSnapshotIfRequested()
+        recordTestClipIfRequested()
         #endif
     }
 
     #if DEBUG
+    private func recordTestClipIfRequested() {
+        guard let seconds = ProcessInfo.processInfo.environment["TRIMSHOT_RECORD_TEST"].flatMap(Double.init) else { return }
+        Task { @MainActor in
+            let screen = NSScreen.main ?? NSScreen.screens[0]
+            let content = try await ScreenCapturer.content()
+            guard let display = ScreenCapturer.display(for: screen, in: content) else { return }
+            let own = content.applications.filter { $0.processID == getpid() }
+            try await RecordingController.shared.start(.display(display, screen: screen, excluding: own))
+            try await Task.sleep(for: .seconds(seconds / 2))
+            RecordingController.shared.togglePause()
+            try await Task.sleep(for: .seconds(1))
+            RecordingController.shared.togglePause()
+            try await Task.sleep(for: .seconds(seconds / 2))
+            RecordingController.shared.stop()
+        }
+    }
+
     /// Dev aid: `TRIMSHOT_SETTINGS_SNAPSHOT=/path.png` renders the Settings window to a PNG.
     private func writeSettingsSnapshotIfRequested() {
         guard let path = ProcessInfo.processInfo.environment["TRIMSHOT_SETTINGS_SNAPSHOT"] else { return }
@@ -101,6 +125,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         item.menu = buildStatusMenu()
         statusItem = item
+    }
+
+    private func recordingStateChanged() {
+        guard let item = statusItem, let button = item.button else { return }
+        statusItem?.menu = buildStatusMenu()
+        MainMenuBuilder.refreshCaptureMenu(target: self)
+        recordingTimer?.invalidate()
+        recordingTimer = nil
+        if RecordingController.shared.isActive {
+            item.menu = nil
+            button.image = NSImage(systemSymbolName: "stop.circle.fill",
+                                   accessibilityDescription: String(localized: "Stop Recording"))
+            button.imagePosition = .imageLeading
+            button.target = self
+            button.action = #selector(stopRecording(_:))
+            updateRecordingTitle()
+            recordingTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.updateRecordingTitle() }
+            }
+        } else {
+            button.title = ""
+            button.action = nil
+            button.image = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "TrimShot")
+        }
+        button.image?.isTemplate = true
+    }
+
+    private func updateRecordingTitle() {
+        statusItem?.button?.attributedTitle = NSAttributedString(
+            string: " " + Duration.seconds(RecordingController.shared.elapsed).formatted(.time(pattern: .minuteSecond)),
+            attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)])
+    }
+
+    @objc func stopRecording(_ sender: Any?) {
+        RecordingController.shared.stop()
     }
 
     private func buildStatusMenu() -> NSMenu {

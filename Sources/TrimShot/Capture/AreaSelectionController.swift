@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 
 struct AreaSelection {
     let screen: NSScreen
@@ -8,15 +9,32 @@ struct AreaSelection {
     let frozen: CGImage?
 }
 
+enum RecordingPick {
+    case area(AreaSelection)
+    case screen(NSScreen)
+    case window
+}
+
 /// Shows a frozen copy of every screen and lets the user drag a rectangle.
 @MainActor
 final class AreaSelectionController {
     private var windows: [OverlayWindow] = []
-    private var completion: ((AreaSelection?) -> Void)?
+    private var completion: ((RecordingPick?) -> Void)?
     private var keyMonitor: Any?
     private var escape: EscapeKeyGrab?
 
     func begin(frozen: [CGDirectDisplayID: CGImage], hint: String, completion: @escaping (AreaSelection?) -> Void) {
+        start(frozen: frozen, hint: hint, picksSources: false) { pick in
+            if case .area(let selection) = pick { completion(selection) } else { completion(nil) }
+        }
+    }
+
+    func beginRecordingPick(hint: String, completion: @escaping (RecordingPick?) -> Void) {
+        start(frozen: [:], hint: hint, picksSources: true, completion: completion)
+    }
+
+    private func start(frozen: [CGDirectDisplayID: CGImage], hint: String, picksSources: Bool,
+                       completion: @escaping (RecordingPick?) -> Void) {
         self.completion = completion
         let mouseScreen = NSScreen.underMouse
 
@@ -26,7 +44,10 @@ final class AreaSelectionController {
             view.frozenImage = frozen[screen.displayID]
             view.hint = hint
             view.onSelect = { [weak self] rect in
-                self?.finish(AreaSelection(screen: screen, rect: rect, frozen: frozen[screen.displayID]))
+                self?.finish(.area(AreaSelection(screen: screen, rect: rect, frozen: frozen[screen.displayID])))
+            }
+            if picksSources {
+                view.onClick = { [weak self] in self?.finish(.screen(screen)) }
             }
             window.contentView = view
             window.orderFrontRegardless()
@@ -45,11 +66,15 @@ final class AreaSelectionController {
                 self?.finish(nil)
                 return nil
             }
+            if picksSources && event.keyCode == kVK_Space {
+                self?.finish(.window)
+                return nil
+            }
             return event
         }
     }
 
-    private func finish(_ selection: AreaSelection?) {
+    private func finish(_ selection: RecordingPick?) {
         guard let completion else { return }
         self.completion = nil
         escape?.release()
@@ -66,6 +91,7 @@ final class AreaSelectionView: NSView {
     var frozenImage: CGImage?
     var hint: String = ""
     var onSelect: ((CGRect) -> Void)?
+    var onClick: (() -> Void)?
 
     private var startPoint: CGPoint?
     private var currentPoint: CGPoint?
@@ -129,7 +155,10 @@ final class AreaSelectionView: NSView {
             currentPoint = nil
             needsDisplay = true
         }
-        guard let rect = selectionRect, rect.width >= 4, rect.height >= 4 else { return }
+        guard let rect = selectionRect, rect.width >= 4, rect.height >= 4 else {
+            onClick?()
+            return
+        }
         onSelect?(rect)
     }
 

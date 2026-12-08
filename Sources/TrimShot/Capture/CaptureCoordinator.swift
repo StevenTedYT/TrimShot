@@ -15,7 +15,11 @@ final class CaptureCoordinator {
     private var scrollController: ScrollCaptureController?
 
     func perform(_ action: CaptureAction) {
-        guard action.isAvailable, !isBusy else { return }
+        if action == .recordScreen && RecordingController.shared.isActive {
+            RecordingController.shared.stop()
+            return
+        }
+        guard !isBusy else { return }
         guard Permissions.hasScreenRecording else {
             Permissions.requestScreenRecordingIfNeeded()
             Permissions.showScreenRecordingAlert()
@@ -31,7 +35,7 @@ final class CaptureCoordinator {
                 case .fullscreen: try await captureFullscreen()
                 case .scrolling: try await captureScrolling()
                 case .captureText: try await captureText()
-                case .recordScreen: break
+                case .recordScreen: try await recordScreen()
                 }
             } catch {
                 handle(error)
@@ -83,6 +87,44 @@ final class CaptureCoordinator {
         }
         scrollController = nil
         if let result { deliver(result) }
+    }
+
+    private func recordScreen() async throws {
+        let hint = String(localized: "Drag to record an area · Click to record the whole screen · Space to pick a window · Esc to cancel")
+        let controller = AreaSelectionController()
+        areaController = controller
+        rememberFrontApp()
+        let pick: RecordingPick? = await withCheckedContinuation { continuation in
+            controller.beginRecordingPick(hint: hint) { continuation.resume(returning: $0) }
+        }
+        areaController = nil
+
+        let content = try await ScreenCapturer.content()
+        let ownApps = content.applications.filter { $0.processID == getpid() }
+        let target: RecordingTarget?
+        switch pick {
+        case .area(let selection):
+            target = ScreenCapturer.display(for: selection.screen, in: content).map {
+                .display($0, screen: selection.screen, excluding: ownApps, rect: selection.rect)
+            }
+        case .screen(let screen):
+            target = ScreenCapturer.display(for: screen, in: content).map {
+                .display($0, screen: screen, excluding: ownApps)
+            }
+        case .window:
+            let picker = WindowPickerController(content: content, hint: String(localized: "Click a window to record · Tab to choose, Return to record · Esc to cancel"))
+            windowPicker = picker
+            let window: SCWindow? = await withCheckedContinuation { continuation in
+                picker.begin { continuation.resume(returning: $0) }
+            }
+            windowPicker = nil
+            target = window.map { .window($0) }
+        case nil:
+            target = nil
+        }
+        restoreFrontApp()
+        guard let target else { return }
+        try await RecordingController.shared.start(target)
     }
 
     // MARK: - Helpers
