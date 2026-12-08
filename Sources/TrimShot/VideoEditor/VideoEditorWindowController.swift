@@ -84,8 +84,14 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
                 while doc.trackingProgress != nil { try? await Task.sleep(for: .milliseconds(200)) }
                 NSLog("TrimShot debug: tracked \(doc.edits.blurs.first?.track.count ?? 0) keys")
             }
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(2))
             guard let window else { return }
+            for _ in 0..<20 where !(NSApp.isActive && window.isKeyWindow) {
+                AppActivation.bringToFront(window)
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+            try? await Task.sleep(for: .seconds(1))
+            NSLog("TrimShot debug: snapshot active=\(NSApp.isActive)")
             await snapshotWindow(window, to: path)
             for format in (ProcessInfo.processInfo.environment["TRIMSHOT_VIDEO_EXPORT"] ?? "").split(separator: ",") {
                 guard let format = VideoFormat(rawValue: String(format)) else { continue }
