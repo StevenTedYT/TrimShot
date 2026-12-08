@@ -125,10 +125,14 @@ final class RecordingController: ObservableObject {
     }
 
     private static func makeProjectFolder(in directory: URL) throws -> URL {
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
-        let name = String(localized: "TrimShot Recording \(formatter.string(from: Date()))")
-        let folder = directory.appendingPathComponent(name, isDirectory: true)
+        let name = FileNameTemplate.render(AppSettings.shared.recordingNameFormat, date: Date(),
+                                           fallback: FileNameTemplate.recordingDefault)
+        var folder = directory.appendingPathComponent(name, isDirectory: true)
+        var counter = 2
+        while FileManager.default.fileExists(atPath: folder.path) {
+            folder = directory.appendingPathComponent("\(name) (\(counter))", isDirectory: true)
+            counter += 1
+        }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return folder
     }

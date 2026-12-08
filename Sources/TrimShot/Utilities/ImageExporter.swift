@@ -4,10 +4,9 @@ import UniformTypeIdentifiers
 
 enum ImageExporter {
     static func defaultFilename(format: ImageFormat, date: Date = Date()) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd 'at' HH.mm.ss"
-        return "TrimShot \(formatter.string(from: date)).\(format.fileExtension)"
+        let name = FileNameTemplate.render(AppSettings.shared.screenshotNameFormat, date: date,
+                                           fallback: FileNameTemplate.screenshotDefault)
+        return "\(name).\(format.fileExtension)"
     }
 
     static func encode(_ image: CGImage, scale: CGFloat, format: ImageFormat) -> Data? {

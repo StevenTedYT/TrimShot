@@ -50,3 +50,27 @@ final class RecordingEventsTests: XCTestCase {
         XCTAssertEqual(KeyLabel.make(keyCode: kVK_Tab, characters: "\t", modifiers: .shift), "⇧⇥")
     }
 }
+
+final class FileNameTemplateTests: XCTestCase {
+    private let date = Calendar(identifier: .gregorian).date(from: DateComponents(
+        year: 2026, month: 3, day: 7, hour: 9, minute: 5, second: 4))!
+
+    func testDefaultScreenshotName() {
+        XCTAssertEqual(FileNameTemplate.render(FileNameTemplate.screenshotDefault, date: date, fallback: ""),
+                       "TrimShot 2026-03-07 at 09.05.04")
+    }
+
+    func testEveryTokenIsReplaced() {
+        XCTAssertEqual(FileNameTemplate.render("{year}{month}{day}-{hour}{minute}{second}", date: date, fallback: ""),
+                       "20260307-090504")
+    }
+
+    func testSlashesAndColonsAreReplaced() {
+        XCTAssertEqual(FileNameTemplate.render("a/b:c {date}", date: date, fallback: ""), "a-b-c 2026-03-07")
+    }
+
+    func testEmptyOrHiddenNamesFallBack() {
+        XCTAssertEqual(FileNameTemplate.render("   ", date: date, fallback: "Shot {date}"), "Shot 2026-03-07")
+        XCTAssertEqual(FileNameTemplate.render("..hidden", date: date, fallback: "x"), "hidden")
+    }
+}

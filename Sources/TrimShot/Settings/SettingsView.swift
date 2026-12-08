@@ -194,6 +194,7 @@ struct ScreenshotSettingsView: View {
                 Picker("Format", selection: $settings.imageFormat) {
                     ForEach(ImageFormat.allCases) { Text($0.label).tag($0) }
                 }
+                FileNameField(template: $settings.screenshotNameFormat, fallback: FileNameTemplate.screenshotDefault)
                 Toggle("Show in Finder after saving", isOn: $settings.showScreenshotsInFinder)
                 Button("Reset to Downloads") { settings.saveDirectory = AppSettings.defaultDirectory }
             }
@@ -251,6 +252,7 @@ struct RecordingSettingsView: View {
                         }
                     }
                 }
+                FileNameField(template: $settings.recordingNameFormat, fallback: FileNameTemplate.recordingDefault)
                 Picker("Export format", selection: $settings.videoFormat) {
                     ForEach(VideoFormat.allCases) { Text($0.label).tag($0) }
                 }
@@ -310,6 +312,31 @@ struct RecordingSettingsView: View {
             }
         }
         .settingsPane()
+    }
+}
+
+struct FileNameField: View {
+    @Binding var template: String
+    let fallback: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            TextField("File name", text: $template, prompt: Text(fallback))
+            Text("Example: \(FileNameTemplate.render(template, date: Date(), fallback: fallback))")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Text("Use {date}, {time}, {year}, {month}, {day}, {hour}, {minute} and {second}.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if template != fallback {
+                Button("Restore Default Name") { template = fallback }
+                    .buttonStyle(.link)
+                    .font(.caption)
+            }
+        }
     }
 }
 

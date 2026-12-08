@@ -61,6 +61,14 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(keystrokeMode.rawValue, forKey: Keys.keystrokeMode) }
     }
 
+    @Published var screenshotNameFormat: String {
+        didSet { defaults.set(screenshotNameFormat, forKey: Keys.screenshotNameFormat) }
+    }
+
+    @Published var recordingNameFormat: String {
+        didSet { defaults.set(recordingNameFormat, forKey: Keys.recordingNameFormat) }
+    }
+
     @Published var webcamShape: WebcamShape {
         didSet { defaults.set(webcamShape.rawValue, forKey: Keys.webcamShape) }
     }
@@ -127,6 +135,8 @@ final class AppSettings: ObservableObject {
         static let recordKeystrokes = "recordKeystrokes"
         static let recordCamera = "recordCamera"
         static let webcamShape = "webcamShape"
+        static let screenshotNameFormat = "screenshotNameFormat"
+        static let recordingNameFormat = "recordingNameFormat"
         static let keystrokeMode = "keystrokeMode"
         static let videoFormat = "videoFormat"
         static let addedRecordHotKey = "addedRecordHotKey"
@@ -154,6 +164,8 @@ final class AppSettings: ObservableObject {
         recordMicrophone = defaults.object(forKey: Keys.recordMicrophone) as? Bool ?? false
         videoFormat = VideoFormat(rawValue: defaults.string(forKey: Keys.videoFormat) ?? "") ?? .mp4
         keystrokeMode = KeystrokeMode(rawValue: defaults.string(forKey: Keys.keystrokeMode) ?? "") ?? .all
+        screenshotNameFormat = defaults.string(forKey: Keys.screenshotNameFormat) ?? FileNameTemplate.screenshotDefault
+        recordingNameFormat = defaults.string(forKey: Keys.recordingNameFormat) ?? FileNameTemplate.recordingDefault
         webcamShape = WebcamShape(rawValue: defaults.string(forKey: Keys.webcamShape) ?? "") ?? .circle
         recordCamera = defaults.bool(forKey: Keys.recordCamera)
         recordKeystrokes = defaults.bool(forKey: Keys.recordKeystrokes)
