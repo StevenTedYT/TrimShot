@@ -88,10 +88,7 @@ final class FrameComposer: @unchecked Sendable {
         var result = background(edits.background, in: canvas)
         if edits.shadow > 0 && edits.padding > 0 {
             let blur = shortSide * 0.04 * edits.shadow
-            let shadow = roundedRect(frame, radius: radius, color: CIColor(red: 0, green: 0, blue: 0, alpha: 0.55 * edits.shadow))
-                .clampedToExtent()
-                .applyingGaussianBlur(sigma: blur)
-                .cropped(to: frame.insetBy(dx: -blur * 3, dy: -blur * 3))
+            let shadow = softShadow(frame, radius: radius, blur: blur, alpha: 0.45 * edits.shadow)
                 .transformed(by: CGAffineTransform(translationX: 0, y: -shortSide * 0.012 * edits.shadow))
             result = shadow.composited(over: result)
         }
@@ -132,10 +129,7 @@ final class FrameComposer: @unchecked Sendable {
         border.width = Float(max(2, diameter * 0.025))
         border.color = CIColor(red: 1, green: 1, blue: 1, alpha: 0.9)
         let blur = diameter * 0.06
-        let shadow = roundedRect(bubble, radius: diameter / 2, color: CIColor(red: 0, green: 0, blue: 0, alpha: 0.35))
-            .clampedToExtent()
-            .applyingGaussianBlur(sigma: blur)
-            .cropped(to: bubble.insetBy(dx: -blur * 3, dy: -blur * 3))
+        let shadow = softShadow(bubble, radius: diameter / 2, blur: blur, alpha: 0.35)
             .transformed(by: CGAffineTransform(translationX: 0, y: -diameter * 0.03))
         return (border.outputImage ?? .empty()).composited(over: circle.composited(over: shadow))
     }
@@ -213,6 +207,15 @@ final class FrameComposer: @unchecked Sendable {
             }
         }
         return image
+    }
+
+    private func softShadow(_ rect: CGRect, radius: CGFloat, blur: CGFloat, alpha: Double) -> CIImage {
+        let area = rect.insetBy(dx: -blur * 3, dy: -blur * 3)
+        return roundedRect(rect, radius: radius, color: CIColor(red: 0, green: 0, blue: 0, alpha: alpha))
+            .composited(over: CIImage(color: .clear).cropped(to: area))
+            .clampedToExtent()
+            .applyingGaussianBlur(sigma: blur)
+            .cropped(to: area)
     }
 
     private func roundedRect(_ rect: CGRect, radius: CGFloat, color: CIColor) -> CIImage {
