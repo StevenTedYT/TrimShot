@@ -165,7 +165,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajouter un flou"
+            "value": "Flou"
           }
         }
       }
@@ -175,7 +175,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajouter un zoom"
+            "value": "Zoom"
           }
         }
       }
@@ -2560,7 +2560,7 @@
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zoom intelligent"
+            "value": "Zoom auto"
           }
         }
       }
