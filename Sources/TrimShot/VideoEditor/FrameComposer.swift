@@ -54,7 +54,9 @@ final class FrameComposer: @unchecked Sendable {
         if edits.showsClicks { content = clicks(at: time, cursorScale: edits.cursorScale).composited(over: content) }
         let pointer = path.position(at: time)
         if edits.showsCursor, let pointer {
-            content = cursorImage(at: pointer, scale: edits.cursorScale).composited(over: content)
+            content = cursorImage(at: pointer, scale: edits.cursorScale)
+                .applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: edits.cursorOpacity)])
+                .composited(over: content)
         }
         content = content.cropped(to: CGRect(origin: .zero, size: sourceSize))
         let zoom = ZoomTimeline.state(at: time, segments: edits.zooms, cursor: pointer)
@@ -95,7 +97,8 @@ final class FrameComposer: @unchecked Sendable {
         result = rounded.composited(over: result)
         if edits.showsKeystrokes,
            let label = KeystrokeOverlay.label(at: time, keys: edits.keystrokeMode == .all ? keys : shortcutKeys) {
-            result = keystrokeImage(label.text, opacity: label.opacity, canvas: canvas).composited(over: result)
+            result = keystrokeImage(label.text, opacity: label.opacity * edits.keystrokeOpacity, edits: edits, canvas: canvas)
+                .composited(over: result)
         }
         if edits.showsWebcam, let webcam {
             result = webcamBubble(webcam, edits: edits, canvas: canvas).composited(over: result)
@@ -139,9 +142,9 @@ final class FrameComposer: @unchecked Sendable {
         return (border.outputImage ?? .empty()).composited(over: clipped.composited(over: shadow))
     }
 
-    private func keystrokeImage(_ text: String, opacity: Double, canvas: CGRect) -> CIImage {
+    private func keystrokeImage(_ text: String, opacity: Double, edits: RecordingEdits, canvas: CGRect) -> CIImage {
         let shortSide = min(canvas.width, canvas.height)
-        let fontSize = (shortSide * 0.04).rounded()
+        let fontSize = (shortSide * 0.04 * edits.keystrokeSize).rounded()
         let cacheKey = "\(fontSize)|\(text)"
         lock.lock()
         var image = keyImages[cacheKey]
@@ -154,7 +157,15 @@ final class FrameComposer: @unchecked Sendable {
             lock.unlock()
         }
         guard let label = image else { return .empty() }
-        let origin = CGPoint(x: canvas.midX - label.extent.width / 2, y: canvas.minY + shortSide * 0.07)
+        let margin = shortSide * 0.07
+        let size = label.extent.size
+        let origin: CGPoint
+        switch edits.keystrokePosition {
+        case .bottom: origin = CGPoint(x: canvas.midX - size.width / 2, y: canvas.minY + margin)
+        case .top: origin = CGPoint(x: canvas.midX - size.width / 2, y: canvas.maxY - margin - size.height)
+        case .bottomLeading: origin = CGPoint(x: canvas.minX + margin, y: canvas.minY + margin)
+        case .bottomTrailing: origin = CGPoint(x: canvas.maxX - margin - size.width, y: canvas.minY + margin)
+        }
         return label
             .transformed(by: CGAffineTransform(translationX: origin.x, y: origin.y))
             .applyingFilter("CIColorMatrix", parameters: ["inputAVector": CIVector(x: 0, y: 0, z: 0, w: opacity)])

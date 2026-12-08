@@ -40,6 +40,15 @@ enum WebcamShape: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
 }
 
+enum KeystrokePosition: String, Codable, CaseIterable, Identifiable {
+    case bottom
+    case top
+    case bottomLeading
+    case bottomTrailing
+
+    var id: String { rawValue }
+}
+
 enum Corner: String, Codable, CaseIterable, Identifiable {
     case topLeading
     case topTrailing
@@ -69,6 +78,10 @@ struct RecordingEdits: Codable, Equatable {
     var autoZoomApplied = false
     var showsKeystrokes = true
     var keystrokeMode = KeystrokeMode.all
+    var keystrokeOpacity = 1.0
+    var keystrokeSize = 1.0
+    var keystrokePosition = KeystrokePosition.bottom
+    var cursorOpacity = 1.0
     var showsWebcam = true
     var webcamCorner = Corner.bottomTrailing
     var webcamSize = 0.24
@@ -116,6 +129,10 @@ extension RecordingEdits {
         autoZoomApplied = try c.decodeIfPresent(Bool.self, forKey: .autoZoomApplied) ?? d.autoZoomApplied
         showsKeystrokes = try c.decodeIfPresent(Bool.self, forKey: .showsKeystrokes) ?? d.showsKeystrokes
         keystrokeMode = try c.decodeIfPresent(KeystrokeMode.self, forKey: .keystrokeMode) ?? d.keystrokeMode
+        keystrokeOpacity = try c.decodeIfPresent(Double.self, forKey: .keystrokeOpacity) ?? d.keystrokeOpacity
+        keystrokeSize = try c.decodeIfPresent(Double.self, forKey: .keystrokeSize) ?? d.keystrokeSize
+        keystrokePosition = try c.decodeIfPresent(KeystrokePosition.self, forKey: .keystrokePosition) ?? d.keystrokePosition
+        cursorOpacity = try c.decodeIfPresent(Double.self, forKey: .cursorOpacity) ?? d.cursorOpacity
         showsWebcam = try c.decodeIfPresent(Bool.self, forKey: .showsWebcam) ?? d.showsWebcam
         webcamCorner = try c.decodeIfPresent(Corner.self, forKey: .webcamCorner) ?? d.webcamCorner
         webcamSize = try c.decodeIfPresent(Double.self, forKey: .webcamSize) ?? d.webcamSize

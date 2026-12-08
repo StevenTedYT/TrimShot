@@ -376,6 +376,17 @@ struct VideoInspector: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .disabled(!doc.edits.showsKeystrokes)
+                    Picker("Position", selection: $doc.edits.keystrokePosition) {
+                        Text("Bottom").tag(KeystrokePosition.bottom)
+                        Text("Top").tag(KeystrokePosition.top)
+                        Text("Bottom left").tag(KeystrokePosition.bottomLeading)
+                        Text("Bottom right").tag(KeystrokePosition.bottomTrailing)
+                    }
+                    .disabled(!doc.edits.showsKeystrokes)
+                    Slider(value: $doc.edits.keystrokeSize, in: 0.6...2) { Text("Size") }
+                        .disabled(!doc.edits.showsKeystrokes)
+                    Slider(value: $doc.edits.keystrokeOpacity, in: 0.2...1) { Text("Opacity") }
+                        .disabled(!doc.edits.showsKeystrokes)
                 }
             }
 
@@ -384,6 +395,8 @@ struct VideoInspector: View {
                 Slider(value: $doc.edits.cursorScale, in: 0.5...3) { Text("Size") }
                     .disabled(!doc.edits.showsCursor)
                 Slider(value: $doc.edits.cursorSmoothing, in: 0...1) { Text("Smoothing") }
+                    .disabled(!doc.edits.showsCursor)
+                Slider(value: $doc.edits.cursorOpacity, in: 0.2...1) { Text("Opacity") }
                     .disabled(!doc.edits.showsCursor)
                 Toggle("Highlight clicks", isOn: $doc.edits.showsClicks)
             }
