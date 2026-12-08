@@ -1,0 +1,215 @@
+import AppKit
+import SwiftUI
+
+struct VideoEditorView: View {
+    @ObservedObject var doc: VideoEditorDocument
+    @State private var showsInspector = true
+
+    var body: some View {
+        VStack(spacing: 0) {
+            PlayerRepresentable(player: doc.player)
+                .frame(minHeight: 240)
+                .padding(16)
+                .background(Color(nsColor: .underPageBackgroundColor))
+            Divider()
+            VideoTimeline(doc: doc)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    showsInspector.toggle()
+                } label: {
+                    Label("Inspector", systemImage: "sidebar.trailing")
+                }
+                .help(Text("Show or hide the inspector"))
+            }
+        }
+        .inspector(isPresented: $showsInspector) {
+            VideoInspector(doc: doc)
+                .inspectorColumnWidth(min: 240, ideal: 270, max: 340)
+        }
+    }
+}
+
+func formatTime(_ seconds: Double) -> String {
+    let clamped = max(0, seconds)
+    let minutes = Int(clamped) / 60
+    let rest = clamped - Double(minutes * 60)
+    return String(format: "%d:%04.1f", minutes, rest)
+}
+
+struct VideoTimeline: View {
+    @ObservedObject var doc: VideoEditorDocument
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                Button {
+                    doc.togglePlay()
+                } label: {
+                    Label(doc.isPlaying ? "Pause" : "Play", systemImage: doc.isPlaying ? "pause.fill" : "play.fill")
+                        .labelStyle(.iconOnly)
+                        .frame(width: 18, height: 18)
+                }
+                .buttonStyle(.glass)
+                .controlSize(.large)
+                .keyboardShortcut(.space, modifiers: [])
+                .help(doc.isPlaying ? Text("Pause (Space)") : Text("Play (Space)"))
+
+                Text("\(formatTime(doc.currentTime)) / \(formatTime(doc.duration))")
+                    .font(.body.monospacedDigit())
+                    .accessibilityLabel(Text("Time \(formatTime(doc.currentTime)) of \(formatTime(doc.duration))"))
+                Spacer()
+                Text("Trimmed length \(formatTime(doc.trimEnd - doc.edits.trimStart))")
+                    .font(.callout.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                Button("Previous Frame") { doc.step(by: -1.0 / 60) }
+                    .keyboardShortcut(.leftArrow, modifiers: [])
+                    .opacity(0)
+                    .frame(width: 0)
+                    .accessibilityHidden(true)
+                Button("Next Frame") { doc.step(by: 1.0 / 60) }
+                    .keyboardShortcut(.rightArrow, modifiers: [])
+                    .opacity(0)
+                    .frame(width: 0)
+                    .accessibilityHidden(true)
+            }
+            TrimTrack(doc: doc)
+                .frame(height: 44)
+        }
+    }
+}
+
+struct TrimTrack: View {
+    @ObservedObject var doc: VideoEditorDocument
+    private let handleWidth: CGFloat = 10
+
+    var body: some View {
+        GeometryReader { geo in
+            let width = max(geo.size.width, 1)
+            let x = { (time: Double) in CGFloat(time / max(doc.duration, 0.001)) * width }
+            let time = { (position: CGFloat) in Double(min(max(position, 0), width) / width) * doc.duration }
+            let start = x(doc.edits.trimStart)
+            let end = x(doc.trimEnd)
+
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(.quaternary)
+                    .contentShape(Rectangle())
+                    .gesture(DragGesture(minimumDistance: 0).onChanged { doc.seek(to: time($0.location.x)) })
+                    .accessibilityElement()
+                    .accessibilityLabel(Text("Playhead"))
+                    .accessibilityValue(Text(formatTime(doc.currentTime)))
+                    .accessibilityAdjustableAction { direction in
+                        doc.step(by: direction == .increment ? 1 : -1)
+                    }
+
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(Color.accentColor.opacity(0.18))
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.accentColor, lineWidth: 2))
+                    .frame(width: max(end - start, handleWidth * 2))
+                    .offset(x: start)
+                    .allowsHitTesting(false)
+
+                handle(label: Text("Trim start"), value: doc.edits.trimStart)
+                    .offset(x: start)
+                    .gesture(DragGesture().onChanged { doc.setTrimStart(time($0.location.x)) })
+                    .accessibilityAdjustableAction { direction in
+                        doc.setTrimStart(doc.edits.trimStart + (direction == .increment ? 0.1 : -0.1))
+                    }
+
+                handle(label: Text("Trim end"), value: doc.trimEnd)
+                    .offset(x: max(end - handleWidth, 0))
+                    .gesture(DragGesture().onChanged { doc.setTrimEnd(time($0.location.x)) })
+                    .accessibilityAdjustableAction { direction in
+                        doc.setTrimEnd(doc.trimEnd + (direction == .increment ? 0.1 : -0.1))
+                    }
+
+                Rectangle()
+                    .fill(Color.primary)
+                    .frame(width: 2)
+                    .offset(x: min(max(x(doc.currentTime) - 1, 0), width - 2))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+            .coordinateSpace(.named("track"))
+        }
+    }
+
+    private func handle(label: Text, value: Double) -> some View {
+        RoundedRectangle(cornerRadius: 4)
+            .fill(Color.accentColor)
+            .frame(width: handleWidth)
+            .overlay(Capsule().fill(.white.opacity(0.9)).frame(width: 2, height: 16))
+            .contentShape(Rectangle().inset(by: -6))
+            .onHover { inside in if inside { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() } }
+            .accessibilityElement()
+            .accessibilityLabel(label)
+            .accessibilityValue(Text(formatTime(value)))
+    }
+}
+
+struct VideoInspector: View {
+    @ObservedObject var doc: VideoEditorDocument
+
+    var body: some View {
+        Form {
+            Section("Background") {
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(32), spacing: 10), count: 6), spacing: 10) {
+                    ForEach(Array(BackgroundStyle.presets.enumerated()), id: \.offset) { index, style in
+                        Button {
+                            doc.edits.background = style
+                        } label: {
+                            RoundedRectangle(cornerRadius: 8)
+                                .fill(LinearGradient(colors: [Color(style.top), Color(style.bottom)],
+                                                     startPoint: .top, endPoint: .bottom))
+                                .frame(width: 32, height: 32)
+                                .overlay(RoundedRectangle(cornerRadius: 8)
+                                    .strokeBorder(doc.edits.background == style ? Color.accentColor : Color.primary.opacity(0.15),
+                                                  lineWidth: doc.edits.background == style ? 2.5 : 1))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Background \(index + 1)"))
+                        .accessibilityAddTraits(doc.edits.background == style ? .isSelected : [])
+                    }
+                }
+                ColorPicker("Top color", selection: colorBinding(\.background.top), supportsOpacity: false)
+                ColorPicker("Bottom color", selection: colorBinding(\.background.bottom), supportsOpacity: false)
+            }
+
+            Section("Frame") {
+                Slider(value: $doc.edits.padding, in: 0...0.2) { Text("Padding") }
+                Slider(value: $doc.edits.cornerRadius, in: 0...0.06) { Text("Corners") }
+                Slider(value: $doc.edits.shadow, in: 0...1) { Text("Shadow") }
+            }
+
+            Section("Cursor") {
+                Toggle("Show cursor", isOn: $doc.edits.showsCursor)
+                Slider(value: $doc.edits.cursorScale, in: 0.5...3) { Text("Size") }
+                    .disabled(!doc.edits.showsCursor)
+                Slider(value: $doc.edits.cursorSmoothing, in: 0...1) { Text("Smoothing") }
+                    .disabled(!doc.edits.showsCursor)
+                Toggle("Highlight clicks", isOn: $doc.edits.showsClicks)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    private func colorBinding(_ keyPath: WritableKeyPath<RecordingEdits, RGBColor>) -> Binding<Color> {
+        Binding {
+            Color(doc.edits[keyPath: keyPath])
+        } set: { color in
+            guard let srgb = NSColor(color).usingColorSpace(.sRGB) else { return }
+            doc.edits[keyPath: keyPath] = RGBColor(Double(srgb.redComponent), Double(srgb.greenComponent),
+                                                   Double(srgb.blueComponent))
+        }
+    }
+}
+
+extension Color {
+    init(_ rgb: RGBColor) {
+        self.init(.sRGB, red: rgb.red, green: rgb.green, blue: rgb.blue)
+    }
+}

@@ -179,7 +179,8 @@ final class CaptureCoordinator {
 
     private func restoreFrontApp() {
         // Give focus back to the app the user was in, unless one of our windows needs it.
-        if EditorWindowController.hasOpenEditors || SettingsWindowController.shared.isVisible { return }
+        if EditorWindowController.hasOpenEditors || VideoEditorWindowController.hasOpenEditors
+            || SettingsWindowController.shared.isVisible { return }
         previousApp?.activate()
         previousApp = nil
     }

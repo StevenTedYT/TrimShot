@@ -110,6 +110,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func openInEditor(_ url: URL) {
+        if FileManager.default.fileExists(atPath: url.appendingPathComponent("raw.mov").path) {
+            Task { await VideoEditorWindowController.open(folder: url) }
+            return
+        }
         guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
               let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return }
         let scale = NSScreen.main?.backingScaleFactor ?? 2

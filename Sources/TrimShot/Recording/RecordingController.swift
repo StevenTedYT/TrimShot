@@ -90,8 +90,8 @@ final class RecordingController: ObservableObject {
                     try RecordingEvents(captureRect: recorder.captureRect, events: recorder.events)
                         .save(in: url.deletingLastPathComponent())
                 }
-                HUD.show(String(localized: "Recording Saved"), detail: url.deletingLastPathComponent().lastPathComponent)
                 if AppSettings.shared.showRecordingsInFinder { NSWorkspace.shared.activateFileViewerSelecting([url]) }
+                await VideoEditorWindowController.open(folder: url.deletingLastPathComponent())
             } catch {
                 ErrorAlert.show(String(localized: "The recording couldn’t be saved."), detail: error.localizedDescription)
             }

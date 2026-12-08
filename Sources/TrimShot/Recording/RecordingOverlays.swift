@@ -40,7 +40,7 @@ enum Countdown {
             #if DEBUG
             if value == 2, let path = ProcessInfo.processInfo.environment["TRIMSHOT_COUNTDOWN_SNAPSHOT"] {
                 try? await Task.sleep(for: .milliseconds(400))
-                await snapshotPanel(panel, to: path)
+                await snapshotWindow(panel, to: path)
             }
             #endif
             Announcer.announce(String(localized: "Recording in \(value)"))
@@ -97,7 +97,7 @@ final class RecordingControlBar {
 
     #if DEBUG
     func snapshot(to path: String) async {
-        if let panel { await snapshotPanel(panel, to: path) }
+        if let panel { await snapshotWindow(panel, to: path) }
     }
     #endif
 
@@ -155,23 +155,20 @@ private struct RecordingControlView: View {
 
 #if DEBUG
 @MainActor
-func snapshotPanel(_ panel: NSPanel, to path: String) async {
-        guard let screen = panel.screen,
-              let content = try? await ScreenCapturer.content(),
-              let display = ScreenCapturer.display(for: screen, in: content) else { return }
-        let frame = panel.frame.insetBy(dx: -40, dy: -30)
-        let rect = CGRect(x: frame.minX - screen.frame.minX, y: screen.frame.maxY - frame.maxY,
-                          width: frame.width, height: frame.height)
-        let config = SCStreamConfiguration()
-        config.sourceRect = rect
-        config.width = Int(rect.width * screen.backingScaleFactor)
-        config.height = Int(rect.height * screen.backingScaleFactor)
-        config.showsCursor = false
-        let filter = SCContentFilter(display: display, excludingWindows: [])
-        guard let image = try? await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config),
-              let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: path) as CFURL, "public.png" as CFString, 1, nil)
-        else { return }
-        CGImageDestinationAddImage(dest, image, nil)
-        CGImageDestinationFinalize(dest)
-    }
+func snapshotWindow(_ window: NSWindow, to path: String) async {
+    guard let content = try? await ScreenCapturer.content(),
+          let scWindow = content.windows.first(where: { $0.windowID == CGWindowID(window.windowNumber) }) else { return }
+    let filter = SCContentFilter(desktopIndependentWindow: scWindow)
+    let scale = CGFloat(filter.pointPixelScale)
+    let config = SCStreamConfiguration()
+    config.width = Int(filter.contentRect.width * scale)
+    config.height = Int(filter.contentRect.height * scale)
+    config.showsCursor = false
+    config.ignoreShadowsSingleWindow = true
+    guard let image = try? await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config),
+          let dest = CGImageDestinationCreateWithURL(URL(fileURLWithPath: path) as CFURL, "public.png" as CFString, 1, nil)
+    else { return }
+    CGImageDestinationAddImage(dest, image, nil)
+    CGImageDestinationFinalize(dest)
+}
 #endif
