@@ -79,6 +79,16 @@
       }
     },
     "%lld pt": {},
+    "%lld seconds": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld secondes"
+          }
+        }
+      }
+    },
     "%lld × %lld": {
       "localizations": {
         "en": {
@@ -146,6 +156,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Taille réelle"
+          }
+        }
+      }
+    },
+    "Add Blur": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajouter un flou"
           }
         }
       }
@@ -380,6 +400,78 @@
         }
       }
     },
+    "Blur": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flou"
+          }
+        }
+      }
+    },
+    "Blur an area to hide private content": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flouter une zone pour masquer un contenu privé"
+          }
+        }
+      }
+    },
+    "Blurred area %lld by %lld percent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Blurred area %1$lld by %2$lld percent"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zone floutée de %lld sur %lld pour cent"
+          }
+        }
+      }
+    },
+    "Blurred area from %@ to %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Blurred area from %1$@ to %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zone floutée de %@ à %@"
+          }
+        }
+      }
+    },
+    "Blurred areas": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zones floutées"
+          }
+        }
+      }
+    },
+    "Bottom": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En bas"
+          }
+        }
+      }
+    },
     "Bottom color": {
       "localizations": {
         "fr": {
@@ -416,6 +508,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tout ramener au premier plan"
+          }
+        }
+      }
+    },
+    "Bubble": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bulle"
           }
         }
       }
@@ -700,12 +802,12 @@
         }
       }
     },
-    "Count down 3 seconds before recording": {
+    "Countdown": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Compte à rebours de 3 secondes avant l’enregistrement"
+            "value": "Compte à rebours"
           }
         }
       }
@@ -770,6 +872,16 @@
         }
       }
     },
+    "Delete Blur": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer le flou"
+          }
+        }
+      }
+    },
     "Delete Zoom": {
       "localizations": {
         "fr": {
@@ -820,6 +932,16 @@
         }
       }
     },
+    "Drag over the area to blur": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faites glisser sur la zone à flouter"
+          }
+        }
+      }
+    },
     "Drag the edges or corners. Return applies, Esc cancels.": {
       "localizations": {
         "fr": {
@@ -860,6 +982,16 @@
         }
       }
     },
+    "Edit Area…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modifier la zone…"
+          }
+        }
+      }
+    },
     "Ellipse": {
       "localizations": {
         "fr": {
@@ -896,6 +1028,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Échap pour annuler"
+          }
+        }
+      }
+    },
+    "Example: %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exemple : %@"
           }
         }
       }
@@ -980,6 +1122,16 @@
         }
       }
     },
+    "File name": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nom du fichier"
+          }
+        }
+      }
+    },
     "File size of the exported image": {
       "localizations": {
         "fr": {
@@ -996,6 +1148,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Rectangle plein"
+          }
+        }
+      }
+    },
+    "Follow content": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suivre le contenu"
           }
         }
       }
@@ -1181,6 +1343,16 @@
         }
       }
     },
+    "Intensity": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intensité"
+          }
+        }
+      }
+    },
     "Keyboard": {
       "localizations": {
         "fr": {
@@ -1273,6 +1445,16 @@
     },
     "MOV (HEVC)": {},
     "MP4 (H.264)": {},
+    "Made by": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créé par"
+          }
+        }
+      }
+    },
     "Microphone": {
       "localizations": {
         "fr": {
@@ -1353,6 +1535,16 @@
         }
       }
     },
+    "Off": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivé"
+          }
+        }
+      }
+    },
     "Only for auto-scroll in scrolling capture": {
       "localizations": {
         "fr": {
@@ -1389,6 +1581,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seulement pour vous afficher dans une bulle dans les enregistrements"
+          }
+        }
+      }
+    },
+    "Opacity": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opacité"
           }
         }
       }
@@ -1893,6 +2095,16 @@
         }
       }
     },
+    "Restore Default Name": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rétablir le nom par défaut"
+          }
+        }
+      }
+    },
     "Restore Default Shortcuts": {
       "localizations": {
         "fr": {
@@ -2123,6 +2335,16 @@
         }
       }
     },
+    "Selected Blur": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flou sélectionné"
+          }
+        }
+      }
+    },
     "Selected Zoom": {
       "localizations": {
         "fr": {
@@ -2159,6 +2381,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ombre"
+          }
+        }
+      }
+    },
+    "Shape": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forme"
           }
         }
       }
@@ -2273,12 +2505,12 @@
         }
       }
     },
-    "Shows a bubble while you record. Its position and size can be changed in the editor.": {
+    "Shows your camera while you record. Its shape, position and size can be changed in the editor.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Affiche une bulle pendant l’enregistrement. Sa position et sa taille se règlent dans l’éditeur."
+            "value": "Affiche votre caméra pendant l’enregistrement. Sa forme, sa position et sa taille se règlent dans l’éditeur."
           }
         }
       }
@@ -2353,6 +2585,7 @@
         }
       }
     },
+    "StevenTed": {},
     "Stop Recording": {
       "localizations": {
         "fr": {
@@ -2429,6 +2662,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Texte copié (1 ligne)"
+          }
+        }
+      }
+    },
+    "The area couldn’t be tracked.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La zone n’a pas pu être suivie."
           }
         }
       }
@@ -2539,6 +2782,16 @@
         }
       }
     },
+    "Top": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En haut"
+          }
+        }
+      }
+    },
     "Top color": {
       "localizations": {
         "fr": {
@@ -2569,6 +2822,26 @@
         }
       }
     },
+    "Tracked": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suivi"
+          }
+        }
+      }
+    },
+    "Tracking…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suivi en cours…"
+          }
+        }
+      }
+    },
     "Trim end": {
       "localizations": {
         "fr": {
@@ -2585,16 +2858,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Début du découpage"
-          }
-        }
-      }
-    },
-    "TrimShot Recording %@": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enregistrement TrimShot %@"
           }
         }
       }
@@ -2645,6 +2908,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Durée découpée %@"
+          }
+        }
+      }
+    },
+    "Turn on Follow content to make the blur move with what's inside it.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activez Suivre le contenu pour que le flou se déplace avec ce qu’il cache."
           }
         }
       }
@@ -2709,6 +2982,16 @@
         }
       }
     },
+    "Use {date}, {time}, {year}, {month}, {day}, {hour}, {minute} and {second}.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilisez {date}, {time}, {year}, {month}, {day}, {hour}, {minute} et {second}."
+          }
+        }
+      }
+    },
     "Use ⌘⇧3 / ⌘⇧4 / ⌘⇧5 for TrimShot": {
       "localizations": {
         "fr": {
@@ -2726,6 +3009,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vertical"
+          }
+        }
+      }
+    },
+    "Video frame": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image de la vidéo"
           }
         }
       }
@@ -2836,6 +3129,16 @@
         }
       }
     },
+    "and": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "et"
+          }
+        }
+      }
+    },
     "macOS uses this shortcut — turn on the switch below": {
       "localizations": {
         "fr": {
@@ -2846,6 +3149,7 @@
         }
       }
     },
+    "tanukii": {},
     "·": {},
     "−%lld%%": {}
   },
