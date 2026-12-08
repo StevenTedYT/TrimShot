@@ -265,10 +265,15 @@ struct RecordingSettingsView: View {
 
             Section {
                 PermissionToggle("Record camera", permission: .camera, isOn: $settings.recordCamera)
+                Picker("Shape", selection: $settings.webcamShape) {
+                    Text("Bubble").tag(WebcamShape.circle)
+                    Text("Rectangle").tag(WebcamShape.rectangle)
+                }
+                .disabled(!settings.recordCamera)
             } header: {
                 Text("Camera")
             } footer: {
-                Text("Shows a bubble while you record. Its position and size can be changed in the editor.")
+                Text("Shows your camera while you record. Its shape, position and size can be changed in the editor.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

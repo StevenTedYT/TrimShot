@@ -105,33 +105,38 @@ final class FrameComposer: @unchecked Sendable {
 
     private func webcamBubble(_ frame: CIImage, edits: RecordingEdits, canvas: CGRect) -> CIImage {
         let shortSide = min(canvas.width, canvas.height)
-        let diameter = shortSide * edits.webcamSize
+        let height = shortSide * edits.webcamSize
+        let width = edits.webcamShape == .circle ? height : height * 16 / 9
+        let radius = edits.webcamShape == .circle ? height / 2 : height * 0.12
         let margin = shortSide * 0.04
-        let side = min(frame.extent.width, frame.extent.height)
-        let square = frame.cropped(to: CGRect(x: frame.extent.midX - side / 2, y: frame.extent.midY - side / 2,
-                                              width: side, height: side))
-        let scale = diameter / side
-        let x = edits.webcamCorner.isLeading ? canvas.minX + margin : canvas.maxX - margin - diameter
-        let y = edits.webcamCorner.isTop ? canvas.maxY - margin - diameter : canvas.minY + margin
-        let bubble = CGRect(x: x, y: y, width: diameter, height: diameter)
-        let placed = square
-            .transformed(by: CGAffineTransform(translationX: -square.extent.midX, y: -square.extent.midY))
+        let aspect = width / height
+        let source = frame.extent
+        let cropWidth = min(source.width, source.height * aspect)
+        let cropHeight = cropWidth / aspect
+        let cropped = frame.cropped(to: CGRect(x: source.midX - cropWidth / 2, y: source.midY - cropHeight / 2,
+                                               width: cropWidth, height: cropHeight))
+        let scale = width / cropWidth
+        let x = edits.webcamCorner.isLeading ? canvas.minX + margin : canvas.maxX - margin - width
+        let y = edits.webcamCorner.isTop ? canvas.maxY - margin - height : canvas.minY + margin
+        let bubble = CGRect(x: x, y: y, width: width, height: height)
+        let placed = cropped
+            .transformed(by: CGAffineTransform(translationX: -cropped.extent.midX, y: -cropped.extent.midY))
             .transformed(by: CGAffineTransform(scaleX: -scale, y: scale))
             .transformed(by: CGAffineTransform(translationX: bubble.midX, y: bubble.midY))
-        let mask = roundedRect(bubble, radius: diameter / 2, color: .white)
-        let circle = placed.applyingFilter("CIBlendWithMask", parameters: [
+        let mask = roundedRect(bubble, radius: radius, color: .white)
+        let clipped = placed.applyingFilter("CIBlendWithMask", parameters: [
             kCIInputBackgroundImageKey: CIImage.empty(),
             kCIInputMaskImageKey: mask,
         ])
         let border = CIFilter.roundedRectangleStrokeGenerator()
         border.extent = bubble
-        border.radius = Float(diameter / 2)
-        border.width = Float(max(2, diameter * 0.025))
+        border.radius = Float(radius)
+        border.width = Float(max(2, height * 0.025))
         border.color = CIColor(red: 1, green: 1, blue: 1, alpha: 0.9)
-        let blur = diameter * 0.06
-        let shadow = softShadow(bubble, radius: diameter / 2, blur: blur, alpha: 0.35)
-            .transformed(by: CGAffineTransform(translationX: 0, y: -diameter * 0.03))
-        return (border.outputImage ?? .empty()).composited(over: circle.composited(over: shadow))
+        let blur = height * 0.06
+        let shadow = softShadow(bubble, radius: radius, blur: blur, alpha: 0.35)
+            .transformed(by: CGAffineTransform(translationX: 0, y: -height * 0.03))
+        return (border.outputImage ?? .empty()).composited(over: clipped.composited(over: shadow))
     }
 
     private func keystrokeImage(_ text: String, opacity: Double, canvas: CGRect) -> CIImage {

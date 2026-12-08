@@ -69,13 +69,15 @@ final class WebcamBubble {
     private var panel: NSPanel?
 
     func show(session: AVCaptureSession, on screen: NSScreen) {
-        let size: CGFloat = 160
-        let view = NSView(frame: CGRect(x: 0, y: 0, width: size, height: size))
+        let height: CGFloat = 160
+        let rectangle = AppSettings.shared.webcamShape == .rectangle
+        let width = rectangle ? height * 16 / 9 : height
+        let view = NSView(frame: CGRect(x: 0, y: 0, width: width, height: height))
         view.wantsLayer = true
         let preview = AVCaptureVideoPreviewLayer(session: session)
         preview.videoGravity = .resizeAspectFill
         preview.frame = view.bounds
-        preview.cornerRadius = size / 2
+        preview.cornerRadius = rectangle ? 18 : height / 2
         preview.masksToBounds = true
         preview.borderWidth = 3
         preview.borderColor = NSColor.white.withAlphaComponent(0.9).cgColor
@@ -95,7 +97,7 @@ final class WebcamBubble {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         panel.contentView = view
         let area = screen.visibleFrame
-        panel.setFrameOrigin(CGPoint(x: area.maxX - size - 24, y: area.minY + 96))
+        panel.setFrameOrigin(CGPoint(x: area.maxX - width - 24, y: area.minY + 96))
         panel.orderFrontRegardless()
         self.panel = panel
     }

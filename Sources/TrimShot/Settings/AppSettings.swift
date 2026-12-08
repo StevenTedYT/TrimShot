@@ -61,6 +61,10 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(keystrokeMode.rawValue, forKey: Keys.keystrokeMode) }
     }
 
+    @Published var webcamShape: WebcamShape {
+        didSet { defaults.set(webcamShape.rawValue, forKey: Keys.webcamShape) }
+    }
+
     @Published var recordCamera: Bool {
         didSet { defaults.set(recordCamera, forKey: Keys.recordCamera) }
     }
@@ -122,6 +126,7 @@ final class AppSettings: ObservableObject {
         static let countdownSeconds = "countdownSeconds"
         static let recordKeystrokes = "recordKeystrokes"
         static let recordCamera = "recordCamera"
+        static let webcamShape = "webcamShape"
         static let keystrokeMode = "keystrokeMode"
         static let videoFormat = "videoFormat"
         static let addedRecordHotKey = "addedRecordHotKey"
@@ -149,6 +154,7 @@ final class AppSettings: ObservableObject {
         recordMicrophone = defaults.object(forKey: Keys.recordMicrophone) as? Bool ?? false
         videoFormat = VideoFormat(rawValue: defaults.string(forKey: Keys.videoFormat) ?? "") ?? .mp4
         keystrokeMode = KeystrokeMode(rawValue: defaults.string(forKey: Keys.keystrokeMode) ?? "") ?? .all
+        webcamShape = WebcamShape(rawValue: defaults.string(forKey: Keys.webcamShape) ?? "") ?? .circle
         recordCamera = defaults.bool(forKey: Keys.recordCamera)
         recordKeystrokes = defaults.bool(forKey: Keys.recordKeystrokes)
         countdownSeconds = defaults.object(forKey: Keys.countdownSeconds) as? Int

@@ -33,6 +33,13 @@ struct BackgroundStyle: Codable, Equatable, Hashable {
     static let names: [LocalizedStringResource] = ["Blue", "Sunset", "Green", "Purple", "Graphite", "Silver"]
 }
 
+enum WebcamShape: String, Codable, CaseIterable, Identifiable {
+    case circle
+    case rectangle
+
+    var id: String { rawValue }
+}
+
 enum Corner: String, Codable, CaseIterable, Identifiable {
     case topLeading
     case topTrailing
@@ -65,6 +72,7 @@ struct RecordingEdits: Codable, Equatable {
     var showsWebcam = true
     var webcamCorner = Corner.bottomTrailing
     var webcamSize = 0.24
+    var webcamShape = WebcamShape.circle
 
     func end(duration: Double) -> Double { min(trimEnd ?? duration, duration) }
 
@@ -111,6 +119,7 @@ extension RecordingEdits {
         showsWebcam = try c.decodeIfPresent(Bool.self, forKey: .showsWebcam) ?? d.showsWebcam
         webcamCorner = try c.decodeIfPresent(Corner.self, forKey: .webcamCorner) ?? d.webcamCorner
         webcamSize = try c.decodeIfPresent(Double.self, forKey: .webcamSize) ?? d.webcamSize
+        webcamShape = try c.decodeIfPresent(WebcamShape.self, forKey: .webcamShape) ?? d.webcamShape
     }
 }
 

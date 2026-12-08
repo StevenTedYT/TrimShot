@@ -344,6 +344,11 @@ struct VideoInspector: View {
             if doc.hasWebcam {
                 Section("Camera") {
                     Toggle("Show camera", isOn: $doc.edits.showsWebcam)
+                    Picker("Shape", selection: $doc.edits.webcamShape) {
+                        Text("Bubble").tag(WebcamShape.circle)
+                        Text("Rectangle").tag(WebcamShape.rectangle)
+                    }
+                    .disabled(!doc.edits.showsWebcam)
                     Picker("Position", selection: $doc.edits.webcamCorner) {
                         Text("Top left").tag(Corner.topLeading)
                         Text("Top right").tag(Corner.topTrailing)
