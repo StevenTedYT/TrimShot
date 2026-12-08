@@ -48,6 +48,9 @@ final class RecordingEventsTests: XCTestCase {
         XCTAssertEqual(KeyLabel.make(keyCode: kVK_ANSI_Z, characters: "z", modifiers: [.command, .shift]), "⇧⌘Z")
         XCTAssertEqual(KeyLabel.make(keyCode: kVK_Return, characters: "\r", modifiers: []), "↩")
         XCTAssertEqual(KeyLabel.make(keyCode: kVK_Tab, characters: "\t", modifiers: .shift), "⇧⇥")
+        XCTAssertEqual(KeyLabel.make(keyCode: kVK_Space, characters: " ", modifiers: []), " ")
+        XCTAssertEqual(KeyLabel.make(keyCode: kVK_Space, characters: " ", modifiers: .shift), " ")
+        XCTAssertEqual(KeyLabel.make(keyCode: kVK_Space, characters: " ", modifiers: .command), "⌘Space")
     }
 }
 

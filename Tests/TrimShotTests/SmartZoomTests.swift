@@ -121,6 +121,16 @@ final class KeystrokeOverlayTests: XCTestCase {
         XCTAssertEqual(KeystrokeOverlay.label(at: 1.5, keys: keys)?.text, "a ⌘C ↩")
     }
 
+    func testSpacesShowAsSpaces() {
+        let keys = [key(1, "h"), key(1.1, "i"), key(1.2, " "), key(1.3, "y"), key(1.4, "o")]
+        XCTAssertEqual(KeystrokeOverlay.label(at: 1.5, keys: keys)?.text, "hi yo")
+    }
+
+    func testOldSpaceSymbolShowsAsASpace() {
+        let keys = [key(1, "a"), key(1.1, "␣"), key(1.2, "b")]
+        XCTAssertEqual(KeystrokeOverlay.label(at: 1.3, keys: keys)?.text, "a b")
+    }
+
     func testOldKeysStartANewGroup() {
         let keys = [key(1, "a"), key(5, "b")]
         XCTAssertEqual(KeystrokeOverlay.label(at: 5.1, keys: keys)?.text, "b")

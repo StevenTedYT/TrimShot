@@ -165,14 +165,14 @@ enum KeystrokeOverlay {
             firstIndex -= 1
         }
         var text = ""
+        var lastWasPlain = false
         for event in keys[firstIndex...lastIndex] {
-            guard let key = event.key else { continue }
-            let isPlain = key.count == 1 && !"↩⌤⇥␣⌫⌦⎋←→↑↓↖↘⇞⇟".contains(key)
-            if isPlain, let last = text.last, last != " " {
-                text += key
-            } else {
-                text += (text.isEmpty ? "" : " ") + key
-            }
+            guard let raw = event.key else { continue }
+            let key = raw == "␣" ? " " : raw
+            let isPlain = key.count == 1 && !"↩⌤⇥⌫⌦⎋←→↑↓↖↘⇞⇟".contains(key)
+            if !text.isEmpty && !(isPlain && lastWasPlain) { text += " " }
+            text += key
+            lastWasPlain = isPlain
         }
         guard !text.isEmpty else { return nil }
         let opacity = age <= hold ? 1 : max(0, 1 - (age - hold) / fade)

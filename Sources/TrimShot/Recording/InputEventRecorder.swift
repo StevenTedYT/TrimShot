@@ -90,7 +90,7 @@ final class InputEventRecorder {
 
 enum KeyLabel {
     private static let special: [Int: String] = [
-        kVK_Return: "↩", kVK_ANSI_KeypadEnter: "⌤", kVK_Tab: "⇥", kVK_Space: "␣", kVK_Delete: "⌫",
+        kVK_Return: "↩", kVK_ANSI_KeypadEnter: "⌤", kVK_Tab: "⇥", kVK_Delete: "⌫",
         kVK_ForwardDelete: "⌦", kVK_Escape: "⎋", kVK_LeftArrow: "←", kVK_RightArrow: "→",
         kVK_UpArrow: "↑", kVK_DownArrow: "↓", kVK_Home: "↖", kVK_End: "↘", kVK_PageUp: "⇞", kVK_PageDown: "⇟",
         kVK_F1: "F1", kVK_F2: "F2", kVK_F3: "F3", kVK_F4: "F4", kVK_F5: "F5", kVK_F6: "F6",
@@ -110,6 +110,8 @@ enum KeyLabel {
             label += "⇧"
         }
         if modifiers.contains(.command) { label += "⌘" }
+        let hasCommandKeys = !modifiers.isDisjoint(with: [.command, .control, .option])
+        if keyCode == kVK_Space { return hasCommandKeys ? label + "Space" : " " }
         let key = special[keyCode] ?? characters
         let showsUppercase = label.isEmpty == false && special[keyCode] == nil
         return label + (showsUppercase ? key.uppercased() : key)
