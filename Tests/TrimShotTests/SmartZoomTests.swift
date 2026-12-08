@@ -136,3 +136,20 @@ final class KeystrokeOverlayTests: XCTestCase {
         XCTAssertNil(KeystrokeOverlay.label(at: 0.5, keys: keys))
     }
 }
+
+final class KeystrokeModeTests: XCTestCase {
+    func testAllKeysKeepsEverything() {
+        XCTAssertTrue(KeystrokeMode.all.includes("a"))
+        XCTAssertTrue(KeystrokeMode.all.includes("⌘R"))
+    }
+
+    func testShortcutsOnlyKeepsModifiedKeys() {
+        XCTAssertTrue(KeystrokeMode.shortcuts.includes("⌘R"))
+        XCTAssertTrue(KeystrokeMode.shortcuts.includes("⌃⌥T"))
+        XCTAssertTrue(KeystrokeMode.shortcuts.includes("⇧⌘Z"))
+        XCTAssertFalse(KeystrokeMode.shortcuts.includes("a"))
+        XCTAssertFalse(KeystrokeMode.shortcuts.includes("A"))
+        XCTAssertFalse(KeystrokeMode.shortcuts.includes("↩"))
+        XCTAssertFalse(KeystrokeMode.shortcuts.includes("⇧⇥"))
+    }
+}

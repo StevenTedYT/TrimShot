@@ -359,6 +359,12 @@ struct VideoInspector: View {
             if doc.hasKeystrokes {
                 Section("Keyboard") {
                     Toggle("Show keystrokes", isOn: $doc.edits.showsKeystrokes)
+                    Picker("Keys", selection: $doc.edits.keystrokeMode) {
+                        Text("All").tag(KeystrokeMode.all)
+                        Text("Shortcuts").tag(KeystrokeMode.shortcuts)
+                    }
+                    .pickerStyle(.segmented)
+                    .disabled(!doc.edits.showsKeystrokes)
                 }
             }
 

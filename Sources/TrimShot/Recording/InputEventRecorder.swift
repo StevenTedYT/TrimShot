@@ -15,7 +15,10 @@ final class InputEventRecorder {
         self.clock = clock
     }
 
-    func start(recordKeys: Bool) {
+    private var keystrokeMode = KeystrokeMode.all
+
+    func start(recordKeys: Bool, keystrokeMode: KeystrokeMode = .all) {
+        self.keystrokeMode = keystrokeMode
         let mouse: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged, .rightMouseDragged,
                                             .leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp]
         if let global = NSEvent.addGlobalMonitorForEvents(matching: mouse, handler: { [weak self] event in
@@ -57,7 +60,9 @@ final class InputEventRecorder {
 
     fileprivate func recordKey(_ event: CGEvent) {
         guard !IsSecureEventInputEnabled(), let ns = NSEvent(cgEvent: event) else { return }
-        record(.key, at: NSEvent.mouseLocation, key: KeyLabel.make(for: ns))
+        let label = KeyLabel.make(for: ns)
+        guard keystrokeMode.includes(label) else { return }
+        record(.key, at: NSEvent.mouseLocation, key: label)
     }
 
     private func startKeyTap() {

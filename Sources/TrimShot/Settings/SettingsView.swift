@@ -268,10 +268,15 @@ struct RecordingSettingsView: View {
 
             Section {
                 PermissionToggle("Record keystrokes", permission: .inputMonitoring, isOn: $settings.recordKeystrokes)
+                Picker("Keys to record", selection: $settings.keystrokeMode) {
+                    Text("All keys").tag(KeystrokeMode.all)
+                    Text("Shortcuts only").tag(KeystrokeMode.shortcuts)
+                }
+                .disabled(!settings.recordKeystrokes)
             } header: {
                 Text("Keyboard")
             } footer: {
-                Text("Lets the editor show the keys you press and zoom where you type. Passwords are never recorded.")
+                Text("Lets the editor show the keys you press and zoom where you type. Shortcuts only keeps keys pressed with ⌘, ⌃ or ⌥, so typed text is never stored. Passwords are never recorded.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

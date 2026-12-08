@@ -16,6 +16,17 @@ struct InputEvent: Codable, Equatable {
     var key: String?
 }
 
+enum KeystrokeMode: String, Codable, CaseIterable, Identifiable {
+    case all
+    case shortcuts
+
+    var id: String { rawValue }
+
+    func includes(_ key: String) -> Bool {
+        self == .all || key.contains(where: { "⌘⌃⌥".contains($0) })
+    }
+}
+
 struct RecordingEvents: Codable, Equatable {
     static let fileName = "events.json"
 

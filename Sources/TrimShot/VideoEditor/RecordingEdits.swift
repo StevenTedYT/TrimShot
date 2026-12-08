@@ -61,6 +61,7 @@ struct RecordingEdits: Codable, Equatable {
     var zooms: [ZoomSegment] = []
     var autoZoomApplied = false
     var showsKeystrokes = true
+    var keystrokeMode = KeystrokeMode.all
     var showsWebcam = true
     var webcamCorner = Corner.bottomTrailing
     var webcamSize = 0.24
@@ -106,6 +107,7 @@ extension RecordingEdits {
         zooms = try c.decodeIfPresent([ZoomSegment].self, forKey: .zooms) ?? d.zooms
         autoZoomApplied = try c.decodeIfPresent(Bool.self, forKey: .autoZoomApplied) ?? d.autoZoomApplied
         showsKeystrokes = try c.decodeIfPresent(Bool.self, forKey: .showsKeystrokes) ?? d.showsKeystrokes
+        keystrokeMode = try c.decodeIfPresent(KeystrokeMode.self, forKey: .keystrokeMode) ?? d.keystrokeMode
         showsWebcam = try c.decodeIfPresent(Bool.self, forKey: .showsWebcam) ?? d.showsWebcam
         webcamCorner = try c.decodeIfPresent(Corner.self, forKey: .webcamCorner) ?? d.webcamCorner
         webcamSize = try c.decodeIfPresent(Double.self, forKey: .webcamSize) ?? d.webcamSize

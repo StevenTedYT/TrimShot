@@ -210,6 +210,26 @@
         }
       }
     },
+    "All": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toutes"
+          }
+        }
+      }
+    },
+    "All keys": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toutes les touches"
+          }
+        }
+      }
+    },
     "Allow TrimShot in Login Items to finish": {
       "localizations": {
         "fr": {
@@ -1161,12 +1181,32 @@
         }
       }
     },
-    "Lets the editor show the keys you press and zoom where you type. Passwords are never recorded.": {
+    "Keys": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Permet à l’éditeur d’afficher les touches que vous tapez et de zoomer là où vous écrivez. Les mots de passe ne sont jamais enregistrés."
+            "value": "Touches"
+          }
+        }
+      }
+    },
+    "Keys to record": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touches à enregistrer"
+          }
+        }
+      }
+    },
+    "Lets the editor show the keys you press and zoom where you type. Shortcuts only keeps keys pressed with ⌘, ⌃ or ⌥, so typed text is never stored. Passwords are never recorded.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permet à l’éditeur d’afficher les touches que vous tapez et de zoomer là où vous écrivez. Raccourcis seulement garde les touches pressées avec ⌘, ⌃ ou ⌥, le texte tapé n’est donc jamais stocké. Les mots de passe ne sont jamais enregistrés."
           }
         }
       }
@@ -2099,6 +2139,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Raccourcis"
+          }
+        }
+      }
+    },
+    "Shortcuts only": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raccourcis seulement"
           }
         }
       }

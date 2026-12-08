@@ -67,7 +67,8 @@ final class RecordingController: ObservableObject {
         let recorder = InputEventRecorder(captureRect: captureRect) { [weak session] in
             session?.mediaTime(atHostTime: RecordingSession.now)?.seconds
         }
-        recorder.start(recordKeys: settings.recordKeystrokes && OptionalPermission.inputMonitoring.isGranted)
+        recorder.start(recordKeys: settings.recordKeystrokes && OptionalPermission.inputMonitoring.isGranted,
+                       keystrokeMode: settings.keystrokeMode)
         inputRecorder = recorder
         webcam?.start(to: folder.appendingPathComponent(WebcamRecorder.fileName))
         accumulated = 0

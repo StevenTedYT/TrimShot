@@ -97,6 +97,7 @@ final class VideoEditorDocument: ObservableObject {
         var edits = RecordingEdits.load(from: folder)
         let needsAutoZoom = !edits.autoZoomApplied
         if needsAutoZoom {
+            edits.keystrokeMode = AppSettings.shared.keystrokeMode
             edits.zooms = SmartZoom.segments(from: events.events, duration: duration.seconds)
             edits.autoZoomApplied = true
         }

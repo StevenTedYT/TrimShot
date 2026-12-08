@@ -14,6 +14,7 @@ final class FrameComposer: @unchecked Sendable {
     private let clickTimes: [(time: Double, point: CGPoint)]
     private let cursor: (image: CIImage, hotSpot: CGPoint, pointSize: CGSize)
     private let keys: [InputEvent]
+    private let shortcutKeys: [InputEvent]
     private var keyImages: [String: CIImage] = [:]
 
     static let clickDuration = 0.45
@@ -27,6 +28,7 @@ final class FrameComposer: @unchecked Sendable {
         cursorPath = CursorPath(events: events, duration: duration, smoothing: edits.cursorSmoothing)
         clickTimes = events.filter { $0.kind == .down }.map { ($0.time, CGPoint(x: $0.x, y: $0.y)) }
         keys = events.filter { $0.kind == .key }.sorted { $0.time < $1.time }
+        shortcutKeys = keys.filter { KeystrokeMode.shortcuts.includes($0.key ?? "") }
         let arrow = NSCursor.arrow
         var rect = CGRect(origin: .zero, size: arrow.image.size)
         let cg = arrow.image.cgImage(forProposedRect: &rect, context: nil, hints: nil)
@@ -94,7 +96,8 @@ final class FrameComposer: @unchecked Sendable {
             result = shadow.composited(over: result)
         }
         result = rounded.composited(over: result)
-        if edits.showsKeystrokes, let label = KeystrokeOverlay.label(at: time, keys: keys) {
+        if edits.showsKeystrokes,
+           let label = KeystrokeOverlay.label(at: time, keys: edits.keystrokeMode == .all ? keys : shortcutKeys) {
             result = keystrokeImage(label.text, opacity: label.opacity, canvas: canvas).composited(over: result)
         }
         if edits.showsWebcam, let webcam {
