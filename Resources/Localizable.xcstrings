@@ -2,7 +2,7 @@
   "sourceLanguage": "en",
   "strings": {
     "": {},
-    "%@\n\nCheck the folder chosen in Settings › General.": {
+    "%@\n\nCheck the folder chosen in Settings › Screenshot.": {
       "localizations": {
         "fr": {
           "stringUnit": {
@@ -340,12 +340,12 @@
         }
       }
     },
-    "Background %lld": {
+    "Blue": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fond %lld"
+            "value": "Bleu"
           }
         }
       }
@@ -1021,6 +1021,26 @@
         }
       }
     },
+    "Graphite": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graphite"
+          }
+        }
+      }
+    },
+    "Green": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vert"
+          }
+        }
+      }
+    },
     "Help": {
       "localizations": {
         "fr": {
@@ -1229,16 +1249,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Jamais"
-          }
-        }
-      }
-    },
-    "Next Frame": {
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Image suivante"
           }
         }
       }
@@ -1613,12 +1623,12 @@
         }
       }
     },
-    "Previous Frame": {
+    "Purple": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Image précédente"
+            "value": "Violet"
           }
         }
       }
@@ -2193,6 +2203,16 @@
         }
       }
     },
+    "Silver": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Argent"
+          }
+        }
+      }
+    },
     "Size": {
       "localizations": {
         "fr": {
@@ -2279,6 +2299,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Changement de style"
+          }
+        }
+      }
+    },
+    "Sunset": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coucher de soleil"
           }
         }
       }
@@ -2609,6 +2639,7 @@
         }
       }
     },
+    "Version": {},
     "Vertical": {
       "localizations": {
         "fr": {

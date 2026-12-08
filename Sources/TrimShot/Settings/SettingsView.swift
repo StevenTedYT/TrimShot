@@ -131,11 +131,26 @@ struct GeneralSettingsView: View {
                     Button("Open Login Items Settings…") { LaunchAtLogin.openLoginItemsSettings() }
                 }
             }
+
+            Section {
+                LabeledContent("Version") {
+                    Text(Self.version)
+                        .monospacedDigit()
+                        .textSelection(.enabled)
+                }
+            }
         }
         .settingsPane()
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             refreshLaunchAtLogin()
         }
+    }
+
+    private static var version: String {
+        let info = Bundle.main.infoDictionary
+        let short = info?["CFBundleShortVersionString"] as? String ?? "–"
+        let build = info?["CFBundleVersion"] as? String ?? "–"
+        return "\(short) (\(build))"
     }
 
     private func refreshLaunchAtLogin() {
