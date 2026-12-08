@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Trim frame: four corner marks around the capture -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="58" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M196 390 V286 a40 40 0 0 1 40 -40 H340"/>
+    <path d="M684 246 H788 a40 40 0 0 1 40 40 V390"/>
+    <path d="M828 634 V738 a40 40 0 0 1 -40 40 H684"/>
+    <path d="M340 778 H236 a40 40 0 0 1 -40 -40 V634"/>
+  </g>
+</svg>

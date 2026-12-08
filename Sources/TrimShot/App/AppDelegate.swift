@@ -1,0 +1,150 @@
+import AppKit
+import Combine
+
+@main
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var statusItem: NSStatusItem?
+    private var hotKeyObserver: AnyCancellable?
+
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate
+        app.setActivationPolicy(.accessory)
+        app.run()
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        MainMenuBuilder.install(appTarget: self)
+        setupStatusItem()
+        CaptureHotKeys.shared.start()
+        // Keep the status menu's shortcut labels in sync with Settings.
+        hotKeyObserver = AppSettings.shared.$hotKeys
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                statusItem?.menu = buildStatusMenu()
+                MainMenuBuilder.refreshCaptureMenu(target: self)
+            }
+        Permissions.requestScreenRecordingIfNeeded()
+        #if DEBUG
+        writeSettingsSnapshotIfRequested()
+        #endif
+    }
+
+    #if DEBUG
+    /// Dev aid: `TRIMSHOT_SETTINGS_SNAPSHOT=/path.png` renders the Settings window to a PNG.
+    private func writeSettingsSnapshotIfRequested() {
+        guard let path = ProcessInfo.processInfo.environment["TRIMSHOT_SETTINGS_SNAPSHOT"] else { return }
+        SettingsWindowController.shared.show()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+            guard let view = SettingsWindowController.shared.window?.contentView?.superview,
+                  let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+            view.cacheDisplay(in: view.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+        }
+    }
+    #endif
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    /// Opening TrimShot again (Finder, Spotlight, Launchpad) while it runs shows Settings, so the app
+    /// stays reachable even when macOS hides its menu bar item.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag { SettingsWindowController.shared.show() }
+        return true
+    }
+
+    /// Quitting goes through each editor with unsaved changes, one sheet at a time.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let edited = EditorWindowController.editedControllers
+        guard !edited.isEmpty else { return .terminateNow }
+        reviewBeforeQuitting(edited)
+        return .terminateLater
+    }
+
+    private func reviewBeforeQuitting(_ controllers: [EditorWindowController]) {
+        guard let first = controllers.first else {
+            NSApp.reply(toApplicationShouldTerminate: true)
+            return
+        }
+        first.askToSave(then: { [weak self] in
+            self?.reviewBeforeQuitting(Array(controllers.dropFirst()))
+        }, cancelled: {
+            NSApp.reply(toApplicationShouldTerminate: false)
+        })
+    }
+
+    /// `open -a TrimShot image.png` (or "Open With") opens the image in the editor.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls { openInEditor(url) }
+    }
+
+    private func openInEditor(_ url: URL) {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return }
+        let scale = NSScreen.main?.backingScaleFactor ?? 2
+        EditorWindowController.open(CapturedImage(cgImage: image, scale: scale), fileURL: url)
+    }
+
+    // MARK: - Status item
+
+    private func setupStatusItem() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        if let button = item.button {
+            let image = NSImage(systemSymbolName: "camera.viewfinder", accessibilityDescription: "TrimShot")
+            image?.isTemplate = true
+            button.image = image
+        }
+        item.menu = buildStatusMenu()
+        statusItem = item
+    }
+
+    private func buildStatusMenu() -> NSMenu {
+        let menu = NSMenu()
+        MainMenuBuilder.populateCaptureMenu(menu, target: self)
+
+        menu.addItem(.separator())
+        let open = NSMenuItem(title: "Open Image…", action: #selector(openImage(_:)), keyEquivalent: "")
+        open.target = self
+        menu.addItem(open)
+
+        let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings(_:)), keyEquivalent: ",")
+        settings.target = self
+        menu.addItem(settings)
+
+        menu.addItem(.separator())
+        let quit = NSMenuItem(title: "Quit TrimShot", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        menu.addItem(quit)
+        return menu
+    }
+
+    // MARK: - Actions
+
+    @objc func performCaptureAction(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let action = CaptureAction(rawValue: raw) else { return }
+        // Let the menu close before the overlay shows up.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            CaptureCoordinator.shared.perform(action)
+        }
+    }
+
+    @objc func openImage(_ sender: Any?) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = false
+        NSApp.activate()
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        openInEditor(url)
+    }
+
+    @objc func openSettings(_ sender: Any?) {
+        SettingsWindowController.shared.show()
+    }
+
+    @objc func openShortcutSettings(_ sender: Any?) {
+        SettingsWindowController.shared.show(pane: .shortcuts)
+    }
+}
