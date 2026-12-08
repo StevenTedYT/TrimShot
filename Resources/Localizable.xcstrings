@@ -290,6 +290,16 @@
         }
       }
     },
+    "Area": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zone"
+          }
+        }
+      }
+    },
     "Arrow": {
       "localizations": {
         "fr": {
@@ -1016,6 +1026,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cadre"
+          }
+        }
+      }
+    },
+    "Full Screen": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plein écran"
           }
         }
       }
@@ -2029,6 +2049,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Faites défiler lentement la zone sélectionnée"
+          }
+        }
+      }
+    },
+    "Scrolling": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Défilante"
           }
         }
       }

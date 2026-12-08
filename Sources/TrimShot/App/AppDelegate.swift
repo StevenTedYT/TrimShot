@@ -182,6 +182,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         openRecording.target = self
         menu.addItem(openRecording)
 
+        menu.addItem(.separator())
         let settings = NSMenuItem(title: String(localized: "Settings…"), action: #selector(openSettings(_:)), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)

@@ -99,6 +99,17 @@ enum CaptureAction: String, CaseIterable, Identifiable {
         }
     }
 
+    var menuTitle: String {
+        switch self {
+        case .area: return String(localized: "Area")
+        case .window: return String(localized: "Window")
+        case .fullscreen: return String(localized: "Full Screen")
+        case .scrolling: return String(localized: "Scrolling")
+        case .captureText: return String(localized: "Text")
+        case .recordScreen: return String(localized: "Record Screen")
+        }
+    }
+
     var symbol: String {
         switch self {
         case .area: return "viewfinder"

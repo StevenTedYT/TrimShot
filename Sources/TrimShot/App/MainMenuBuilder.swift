@@ -143,22 +143,28 @@ enum MainMenuBuilder {
         populateCaptureMenu(captureMenu, target: target)
     }
 
-    /// Capture commands with their current global shortcuts (shared by the menu bar and the status item menu).
     static func populateCaptureMenu(_ menu: NSMenu, target: AppDelegate) {
         let recording = RecordingController.shared.isActive
-        for action in CaptureAction.allCases {
-            let stops = action == .recordScreen && recording
-            let item = NSMenuItem(
-                title: stops ? String(localized: "Stop Recording") : action.title,
-                action: #selector(AppDelegate.performCaptureAction(_:)),
-                keyEquivalent: action.hotKey?.keyEquivalent ?? ""
-            )
-            item.keyEquivalentModifierMask = action.hotKey?.modifierFlags ?? []
-            item.image = NSImage(systemSymbolName: stops ? "stop.circle" : action.symbol, accessibilityDescription: nil)
-            item.representedObject = action.rawValue
-            item.target = target
-            menu.addItem(item)
+        menu.addItem(.sectionHeader(title: String(localized: "Screenshot")))
+        for action in CaptureAction.allCases where action != .recordScreen {
+            menu.addItem(captureItem(action, title: action.menuTitle, symbol: action.symbol, target: target))
         }
+        menu.addItem(.separator())
+        menu.addItem(.sectionHeader(title: String(localized: "Recording")))
+        menu.addItem(captureItem(.recordScreen,
+                                 title: recording ? String(localized: "Stop Recording") : CaptureAction.recordScreen.menuTitle,
+                                 symbol: recording ? "stop.circle" : CaptureAction.recordScreen.symbol, target: target))
+    }
+
+    private static func captureItem(_ action: CaptureAction, title: String, symbol: String, target: AppDelegate) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: #selector(AppDelegate.performCaptureAction(_:)),
+                              keyEquivalent: action.hotKey?.keyEquivalent ?? "")
+        item.keyEquivalentModifierMask = action.hotKey?.modifierFlags ?? []
+        item.allowsAutomaticKeyEquivalentLocalization = false
+        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        item.representedObject = action.rawValue
+        item.target = target
+        return item
     }
 
     private static func add(_ menu: NSMenu, to main: NSMenu) {
