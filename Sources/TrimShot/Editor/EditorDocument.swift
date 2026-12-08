@@ -228,7 +228,7 @@ final class EditorDocument: ObservableObject {
         if let last = lastStyleUndo, last.id == id, Date().timeIntervalSince(last.date) < 1.5 {
             // same burst of edits
         } else {
-            registerUndo("Style Change")
+            registerUndo(String(localized: "Style Change"))
         }
         lastStyleUndo = (id, Date())
         change(&annotations[index])
@@ -254,7 +254,7 @@ final class EditorDocument: ObservableObject {
 
     func deleteSelection() {
         guard let id = selectedID else { return }
-        registerUndo("Delete")
+        registerUndo(String(localized: "Delete"))
         annotations.removeAll { $0.id == id }
         selectedID = nil
     }
@@ -288,14 +288,14 @@ final class EditorDocument: ObservableObject {
                 annotations.remove(at: index)
                 discardLastUndo()
             } else {
-                registerUndo("Delete")
+                registerUndo(String(localized: "Delete"))
                 annotations.remove(at: index)
             }
             selectedID = nil
             return
         }
         guard t.string != string else { return }
-        if !isNew { registerUndo("Typing") }
+        if !isNew { registerUndo(String(localized: "Typing")) }
         t.string = string
         annotations[index].kind = .text(t)
     }
@@ -370,7 +370,7 @@ final class EditorDocument: ObservableObject {
         guard pending.width >= 4, pending.height >= 4 else { return }
         let newCrop: CGRect? = pending == fullRect ? nil : pending
         if newCrop != cropRect {
-            registerUndo("Crop")
+            registerUndo(String(localized: "Crop"))
             cropRect = newCrop
         }
     }
@@ -612,7 +612,7 @@ final class EditorDocument: ObservableObject {
             ImageExporter.copy(flat, scale: scale)
         }
         markExported()
-        HUD.show("Copied to clipboard")
+        HUD.show(String(localized: "Copied to clipboard"))
     }
 
     @discardableResult
@@ -624,7 +624,7 @@ final class EditorDocument: ObservableObject {
             ImageExporter.revealIfWanted(url)
             markExported()
             fileURL = url
-            HUD.show("Saved to \(url.deletingLastPathComponent().lastPathComponent)", detail: url.lastPathComponent,
+            HUD.show(String(localized: "Saved to \(url.deletingLastPathComponent().lastPathComponent)"), detail: url.lastPathComponent,
                      symbol: "square.and.arrow.down.fill")
             return true
         } catch {
@@ -651,7 +651,7 @@ final class EditorDocument: ObservableObject {
                 try export.data.write(to: url, options: .atomic)
                 self.markExported()
                 self.fileURL = url
-                HUD.show("Saved", detail: url.lastPathComponent, symbol: "square.and.arrow.down.fill")
+                HUD.show(String(localized: "Saved"), detail: url.lastPathComponent, symbol: "square.and.arrow.down.fill")
             } catch {
                 ErrorAlert.saveFailed(error)
             }

@@ -73,7 +73,7 @@ final class WindowPickerController {
         updateHover(cgPoint: ScreenGeometry.flip(NSEvent.mouseLocation))
     }
 
-    nonisolated static let captureHint = "Click a window to capture · Tab to choose, Return to capture · Esc to cancel"
+    nonisolated static let captureHint = String(localized: "Click a window to capture · Tab to choose, Return to capture · Esc to cancel")
 
     private func cycle(backward: Bool) {
         guard !candidates.isEmpty else { return }

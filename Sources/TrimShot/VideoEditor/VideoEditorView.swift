@@ -24,20 +24,17 @@ struct VideoEditorView: View {
                 } label: {
                     Label("Copy", systemImage: "doc.on.doc")
                 }
-                .keyboardShortcut("c", modifiers: [.command, .shift])
-                .help(Text("Copy the exported video (⇧⌘C)"))
+                .help(Text("Copy the exported video (⌘C)"))
                 Button {
-                    chooseExportFile()
+                    doc.exportWithPanel()
                 } label: {
                     Label("Export…", systemImage: "square.and.arrow.up")
                 }
-                .keyboardShortcut("e", modifiers: [.command, .shift])
-                .help(Text("Export to a location you choose (⇧⌘E)"))
+                .help(Text("Export to a location you choose (⇧⌘S)"))
             }
             ToolbarItem {
                 Button("Save") { doc.export(to: .folder) }
                     .buttonStyle(.glassProminent)
-                    .keyboardShortcut("s", modifiers: .command)
                     .help(Text("Export to your recordings folder (⌘S)"))
             }
             ToolbarItem(placement: .primaryAction) {
@@ -66,16 +63,6 @@ struct VideoEditorView: View {
             }
             .padding(20)
         }
-    }
-
-    private func chooseExportFile() {
-        let panel = NSSavePanel()
-        let format = settings.videoFormat
-        panel.allowedContentTypes = [format.utType]
-        panel.nameFieldStringValue = "\(doc.folder.lastPathComponent).\(format.fileExtension)"
-        panel.directoryURL = settings.recordingDirectory
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        doc.export(to: .file(url))
     }
 }
 
@@ -307,7 +294,7 @@ struct VideoInspector: View {
     var body: some View {
         Form {
             if let index = doc.selectedZoomIndex {
-                Section("Zoom") {
+                Section("Selected Zoom") {
                     Slider(value: $doc.edits.zooms[index].scale, in: 1.2...4) {
                         Text("Amount")
                     }

@@ -100,7 +100,7 @@ final class AreaSelectionView: NSView {
     /// Selection made with the arrow keys (no mouse needed).
     private var keyboardRect: CGRect?
 
-    private static let keyboardHint = "Arrows move · ⌥ Arrows resize · ⇧ ×10 · Return to capture · Esc to cancel"
+    private static let keyboardHint = String(localized: "Arrows move · ⌥ Arrows resize · ⇧ ×10 · Return to capture · Esc to cancel")
 
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }

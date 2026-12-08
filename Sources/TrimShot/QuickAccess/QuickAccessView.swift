@@ -108,7 +108,7 @@ struct QuickAccessView: View {
 
 /// Copy / Save: system glass buttons (the material handles hover, press and contrast over the image).
 private struct PillButton: View {
-    let title: String
+    let title: LocalizedStringKey
     let action: () -> Void
 
     var body: some View {

@@ -193,6 +193,16 @@ final class VideoEditorDocument: ObservableObject {
         }
     }
 
+    func exportWithPanel() {
+        let panel = NSSavePanel()
+        let format = AppSettings.shared.videoFormat
+        panel.allowedContentTypes = [format.utType]
+        panel.nameFieldStringValue = "\(folder.lastPathComponent).\(format.fileExtension)"
+        panel.directoryURL = AppSettings.shared.recordingDirectory
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        export(to: .file(url))
+    }
+
     func cancelExport() {
         exportTask?.cancel()
     }

@@ -147,8 +147,8 @@ struct GeneralSettingsView: View {
         let ok = LaunchAtLogin.setEnabled(enabled)
         refreshLaunchAtLogin()
         if !ok {
-            ErrorAlert.show("TrimShot couldn’t change its login item.",
-                            detail: "Change it in System Settings › General › Login Items.")
+            ErrorAlert.show(String(localized: "TrimShot couldn’t change its login item."),
+                            detail: String(localized: "Change it in System Settings › General › Login Items."))
         }
     }
 }
@@ -385,17 +385,17 @@ struct ShortcutsSettingsView: View {
     private func shortcutNote(for action: CaptureAction) -> String? {
         guard let hotKey = action.hotKey else { return nil }
         if macShortcutsEnabled, isMacScreenshotCombo(hotKey) {
-            return "macOS uses this shortcut — turn on the switch below"
+            return String(localized: "macOS uses this shortcut — turn on the switch below")
         }
-        if hotKeys.failed.contains(action) { return "Already used by another app — pick another one" }
+        if hotKeys.failed.contains(action) { return String(localized: "Already used by another app — pick another one") }
         return nil
     }
 
     private func setReplaceMacShortcuts(_ replace: Bool) {
         guard SystemScreenshotShortcuts.setEnabled(!replace) else {
             macShortcutsEnabled = SystemScreenshotShortcuts.areEnabled
-            ErrorAlert.show("TrimShot couldn’t change the macOS screenshot shortcuts.",
-                            detail: "Turn them off in System Settings › Keyboard › Keyboard Shortcuts › Screenshots.")
+            ErrorAlert.show(String(localized: "TrimShot couldn’t change the macOS screenshot shortcuts."),
+                            detail: String(localized: "Turn them off in System Settings › Keyboard › Keyboard Shortcuts › Screenshots."))
             return
         }
         macShortcutsEnabled = !replace
@@ -452,8 +452,8 @@ struct PermissionsSettingsView: View {
         }
     }
 
-    private func optionalRow(_ title: String, permission: OptionalPermission, granted: Binding<Bool>,
-                             note: String) -> some View {
+    private func optionalRow(_ title: LocalizedStringKey, permission: OptionalPermission, granted: Binding<Bool>,
+                             note: LocalizedStringKey) -> some View {
         permissionRow(title, granted: granted.wrappedValue, note: note) {
             Task { @MainActor in
                 let allowed = permission.isDenied ? false : await permission.request()
@@ -463,7 +463,7 @@ struct PermissionsSettingsView: View {
         }
     }
 
-    private func permissionRow(_ title: String, granted: Bool, note: String, action: @escaping () -> Void) -> some View {
+    private func permissionRow(_ title: LocalizedStringKey, granted: Bool, note: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         LabeledContent {
             if granted {
                 Label {

@@ -173,16 +173,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         MainMenuBuilder.populateCaptureMenu(menu, target: self)
 
         menu.addItem(.separator())
-        let open = NSMenuItem(title: "Open Image…", action: #selector(openImage(_:)), keyEquivalent: "")
+        let open = NSMenuItem(title: String(localized: "Open Image…"), action: #selector(openImage(_:)), keyEquivalent: "")
         open.target = self
         menu.addItem(open)
+        let openRecording = NSMenuItem(title: String(localized: "Open Recording…"), action: #selector(openRecording(_:)),
+                                       keyEquivalent: "")
+        openRecording.target = self
+        menu.addItem(openRecording)
 
-        let settings = NSMenuItem(title: "Settings…", action: #selector(openSettings(_:)), keyEquivalent: ",")
+        let settings = NSMenuItem(title: String(localized: "Settings…"), action: #selector(openSettings(_:)), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
 
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: "Quit TrimShot", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        let quit = NSMenuItem(title: String(localized: "Quit TrimShot"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quit)
         return menu
     }
@@ -195,6 +199,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
             CaptureCoordinator.shared.perform(action)
         }
+    }
+
+    @objc func openRecording(_ sender: Any?) {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = AppSettings.shared.recordingDirectory
+        panel.message = String(localized: "Choose a TrimShot recording folder.")
+        panel.prompt = String(localized: "Open")
+        NSApp.activate()
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        guard FileManager.default.fileExists(atPath: url.appendingPathComponent("raw.mov").path) else {
+            ErrorAlert.show(String(localized: "This folder isn’t a TrimShot recording."),
+                            detail: String(localized: "Choose a folder created by Record Screen. It contains a raw.mov file."))
+            return
+        }
+        Task { await VideoEditorWindowController.open(folder: url) }
     }
 
     @objc func openImage(_ sender: Any?) {

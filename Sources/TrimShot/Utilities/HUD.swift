@@ -65,7 +65,7 @@ enum ErrorAlert {
         alert.alertStyle = .warning
         alert.messageText = message
         alert.informativeText = detail ?? ""
-        alert.addButton(withTitle: "OK")
+        alert.addButton(withTitle: String(localized: "OK"))
         if let window = NSApp.keyWindow, window.isVisible, !(window is NSPanel), window.attachedSheet == nil {
             alert.beginSheetModal(for: window)
         } else {
@@ -77,7 +77,7 @@ enum ErrorAlert {
     /// Saving failed: say why, and where to fix it.
     static func saveFailed(_ error: Error) {
         show("The screenshot couldn’t be saved.",
-             detail: "\(error.localizedDescription)\n\nCheck the folder chosen in Settings › General.")
+             detail: String(localized: "\(error.localizedDescription)\n\nCheck the folder chosen in Settings › General."))
     }
 }
 

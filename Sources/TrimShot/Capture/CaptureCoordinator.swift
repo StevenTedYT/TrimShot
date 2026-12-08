@@ -46,12 +46,12 @@ final class CaptureCoordinator {
     // MARK: - Flows
 
     private func captureArea() async throws {
-        guard let selection = try await selectArea(hint: "Drag to capture an area · Arrow keys to use the keyboard · Esc to cancel") else { return }
+        guard let selection = try await selectArea(hint: String(localized: "Drag to capture an area · Arrow keys to use the keyboard · Esc to cancel")) else { return }
         deliver(try await image(for: selection))
     }
 
     private func captureText() async throws {
-        guard let selection = try await selectArea(hint: "Select text or a QR code to copy · Arrow keys to use the keyboard · Esc to cancel") else { return }
+        guard let selection = try await selectArea(hint: String(localized: "Select text or a QR code to copy · Arrow keys to use the keyboard · Esc to cancel")) else { return }
         let capture = try await image(for: selection)
         await SmartCopy.perform(on: capture.cgImage)
     }
@@ -79,7 +79,7 @@ final class CaptureCoordinator {
     }
 
     private func captureScrolling() async throws {
-        guard let selection = try await selectArea(hint: "Select the area to scroll-capture · Arrow keys to use the keyboard · Esc to cancel") else { return }
+        guard let selection = try await selectArea(hint: String(localized: "Select the area to scroll-capture · Arrow keys to use the keyboard · Esc to cancel")) else { return }
         let controller = ScrollCaptureController(screen: selection.screen, rect: selection.rect)
         scrollController = controller
         let result: CapturedImage? = await withCheckedContinuation { continuation in
@@ -190,7 +190,7 @@ final class CaptureCoordinator {
         if nsError.domain == SCStreamErrorDomain && nsError.code == SCStreamError.userDeclined.rawValue {
             Permissions.showScreenRecordingAlert()
         } else {
-            ErrorAlert.show("The capture couldn’t be completed.", detail: error.localizedDescription)
+            ErrorAlert.show(String(localized: "The capture couldn’t be completed."), detail: error.localizedDescription)
         }
     }
 }

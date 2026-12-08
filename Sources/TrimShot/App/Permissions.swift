@@ -78,13 +78,10 @@ enum Permissions {
 
     static func showScreenRecordingAlert() {
         let alert = NSAlert()
-        alert.messageText = "Screen Recording Permission Required"
-        alert.informativeText = """
-        TrimShot needs Screen Recording access to capture your screen.
-        Enable TrimShot in System Settings → Privacy & Security → Screen & System Audio Recording, then relaunch the app.
-        """
-        alert.addButton(withTitle: "Open System Settings")
-        alert.addButton(withTitle: "Cancel")
+        alert.messageText = String(localized: "Screen Recording Permission Required")
+        alert.informativeText = String(localized: "TrimShot needs Screen Recording access to capture your screen. Enable TrimShot in System Settings → Privacy & Security → Screen & System Audio Recording, then relaunch the app.")
+        alert.addButton(withTitle: String(localized: "Open System Settings"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
         NSApp.activate()
         if alert.runModal() == .alertFirstButtonReturn {
             openScreenRecordingSettings()

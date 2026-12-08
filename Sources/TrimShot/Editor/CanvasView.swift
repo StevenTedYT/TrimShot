@@ -310,7 +310,7 @@ final class CanvasView: NSView, NSTextFieldDelegate, NSMenuItemValidation {
 
         if let resize = resizeDrag {
             if !didRegisterMoveUndo {
-                doc.registerUndo("Resize")
+                doc.registerUndo(String(localized: "Resize"))
                 didRegisterMoveUndo = true
             }
             switch resize {
@@ -324,7 +324,7 @@ final class CanvasView: NSView, NSTextFieldDelegate, NSMenuItemValidation {
 
         if let id = movingID, let last = lastDragPoint {
             if !didRegisterMoveUndo {
-                doc.registerUndo("Move")
+                doc.registerUndo(String(localized: "Move"))
                 didRegisterMoveUndo = true
             }
             doc.moveAnnotation(id, by: p - last)
@@ -453,7 +453,7 @@ final class CanvasView: NSView, NSTextFieldDelegate, NSMenuItemValidation {
             case 125: delta = CGPoint(x: 0, y: step)
             default: delta = CGPoint(x: 0, y: -step)
             }
-            doc.registerUndo("Move")
+            doc.registerUndo(String(localized: "Move"))
             doc.moveAnnotation(id, by: delta)
             return
         default:
@@ -510,16 +510,16 @@ final class CanvasView: NSView, NSTextFieldDelegate, NSMenuItemValidation {
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
         case #selector(undo(_:)):
-            menuItem.title = doc.undoActionName.map { "Undo \($0)" } ?? "Undo"
+            menuItem.title = doc.undoActionName.map { String(localized: "Undo \($0)") } ?? String(localized: "Undo")
             return doc.canUndo
         case #selector(redo(_:)):
-            menuItem.title = doc.redoActionName.map { "Redo \($0)" } ?? "Redo"
+            menuItem.title = doc.redoActionName.map { String(localized: "Redo \($0)") } ?? String(localized: "Redo")
             return doc.canRedo
         case #selector(delete(_:)): return doc.selectedID != nil
         case #selector(zoomIn(_:)): return currentZoom < 8 - 0.001
         case #selector(zoomOut(_:)): return currentZoom > 0.1 + 0.001
         case #selector(toggleInspector(_:)):
-            menuItem.title = doc.showsInspector ? "Hide Inspector" : "Show Inspector"
+            menuItem.title = doc.showsInspector ? String(localized: "Hide Inspector") : String(localized: "Show Inspector")
             return true
         case #selector(toggleCompression(_:)):
             menuItem.state = doc.compressEnabled ? .on : .off

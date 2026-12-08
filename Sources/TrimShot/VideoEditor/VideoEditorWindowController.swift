@@ -53,6 +53,10 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    @objc func saveDocument(_ sender: Any?) { doc.export(to: .folder) }
+    @objc func saveDocumentAs(_ sender: Any?) { doc.exportWithPanel() }
+    @objc func copy(_ sender: Any?) { doc.export(to: .clipboard) }
+
     func windowWillClose(_ notification: Notification) {
         doc.close()
         Self.openControllers.removeAll { $0 === self }
