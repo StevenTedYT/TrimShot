@@ -29,8 +29,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             AppActivation.windowOpened()
             window.center()
         }
-        NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
+        AppActivation.bringToFront(window)
     }
 
     func windowWillClose(_ notification: Notification) {

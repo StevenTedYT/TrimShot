@@ -19,8 +19,7 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate {
             openControllers.append(controller)
             AppActivation.windowOpened()
             controller.showWindow(nil)
-            NSApp.activate()
-            controller.window?.makeKeyAndOrderFront(nil)
+            if let window = controller.window { AppActivation.bringToFront(window) }
             #if DEBUG
             controller.writeDebugSnapshotIfRequested()
             #endif

@@ -193,6 +193,16 @@ enum AppActivation {
         if openWindows == 1 { NSApp.setActivationPolicy(.regular) }
     }
 
+    static func bringToFront(_ window: NSWindow) {
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+        window.orderFrontRegardless()
+        DispatchQueue.main.async {
+            NSApp.activate()
+            window.makeKeyAndOrderFront(nil)
+        }
+    }
+
     static func windowClosed() {
         openWindows = max(0, openWindows - 1)
         if openWindows == 0 { NSApp.setActivationPolicy(.accessory) }
