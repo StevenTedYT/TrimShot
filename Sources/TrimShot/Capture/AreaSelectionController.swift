@@ -21,7 +21,8 @@ final class AreaSelectionController {
     private var windows: [OverlayWindow] = []
     private var completion: ((RecordingPick?) -> Void)?
     private var keyMonitor: Any?
-    private var escape: EscapeKeyGrab?
+    private var escape: KeyGrab?
+    private var space: KeyGrab?
 
     func begin(frozen: [CGDirectDisplayID: CGImage], hint: String, completion: @escaping (AreaSelection?) -> Void) {
         start(frozen: frozen, hint: hint, picksSources: false) { pick in
@@ -59,15 +60,14 @@ final class AreaSelectionController {
         }
         NSApp.activate()
         Announcer.announce(hint)
-        escape = EscapeKeyGrab { [weak self] in self?.finish(nil) }
+        escape = KeyGrab.escape { [weak self] in self?.finish(nil) }
+        if picksSources {
+            space = KeyGrab(kVK_Space) { [weak self] in self?.finish(.window) }
+        }
 
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             if event.keyCode == 53 { // Esc
                 self?.finish(nil)
-                return nil
-            }
-            if picksSources && event.keyCode == kVK_Space {
-                self?.finish(.window)
                 return nil
             }
             return event
@@ -79,6 +79,8 @@ final class AreaSelectionController {
         self.completion = nil
         escape?.release()
         escape = nil
+        space?.release()
+        space = nil
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
         windows.forEach { $0.orderOut(nil) }

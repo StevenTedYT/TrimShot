@@ -30,7 +30,7 @@ enum Countdown {
         panel.orderFrontRegardless()
 
         var cancelled = false
-        let escape = EscapeKeyGrab { cancelled = true }
+        let escape = KeyGrab.escape { cancelled = true }
         defer {
             escape.release()
             panel.orderOut(nil)

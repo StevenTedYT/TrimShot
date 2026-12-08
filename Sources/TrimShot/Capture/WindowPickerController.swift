@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import ScreenCaptureKit
 
 /// Highlights the window under the mouse; a click captures it.
@@ -15,7 +16,8 @@ final class WindowPickerController {
     private var overlays: [(OverlayWindow, WindowPickerView)] = []
     private var completion: ((SCWindow?) -> Void)?
     private var keyMonitor: Any?
-    private var escape: EscapeKeyGrab?
+    private var escape: KeyGrab?
+    private var keys: [KeyGrab] = []
     private(set) var hovered: Candidate?
     let hint: String
 
@@ -54,18 +56,16 @@ final class WindowPickerController {
         }
         NSApp.activate()
         Announcer.announce(hint)
-        escape = EscapeKeyGrab { [weak self] in self?.finish(nil) }
+        escape = KeyGrab.escape { [weak self] in self?.finish(nil) }
+        keys = [
+            KeyGrab(kVK_Tab) { [weak self] in self?.cycle(backward: false) },
+            KeyGrab(kVK_Tab, modifiers: UInt32(shiftKey)) { [weak self] in self?.cycle(backward: true) },
+            KeyGrab(kVK_Return) { [weak self] in self?.finish(self?.hovered?.window) },
+            KeyGrab(kVK_Space) { [weak self] in self?.finish(self?.hovered?.window) },
+        ]
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             if event.keyCode == 53 {
                 self?.finish(nil)
-                return nil
-            }
-            if event.keyCode == 48 { // Tab / ⇧Tab: step through windows without the mouse
-                self?.cycle(backward: event.modifierFlags.contains(.shift))
-                return nil
-            }
-            if event.keyCode == 36 || event.keyCode == 49 { // Return / Space
-                self?.finish(self?.hovered?.window)
                 return nil
             }
             return event
@@ -106,6 +106,8 @@ final class WindowPickerController {
         self.completion = nil
         escape?.release()
         escape = nil
+        keys.forEach { $0.release() }
+        keys.removeAll()
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
         overlays.forEach { $0.0.orderOut(nil) }

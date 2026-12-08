@@ -23,7 +23,7 @@ final class ScrollCaptureController {
     private var completion: ((CapturedImage?) -> Void)?
     private var loopTask: Task<Void, Never>?
     private var stitcher: ImageStitcher?
-    private var escape: EscapeKeyGrab?
+    private var escape: KeyGrab?
 
     init(screen: NSScreen, rect: CGRect) {
         self.screen = screen
@@ -34,7 +34,7 @@ final class ScrollCaptureController {
         self.completion = completion
         showBorder()
         showControls()
-        escape = EscapeKeyGrab { [weak self] in self?.finish(cancelled: true) }
+        escape = KeyGrab.escape { [weak self] in self?.finish(cancelled: true) }
     }
 
     // MARK: - UI
