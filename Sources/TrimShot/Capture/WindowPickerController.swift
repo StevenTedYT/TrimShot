@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import ScreenCaptureKit
 
 /// Highlights the window under the mouse; a click captures it.
@@ -15,10 +16,13 @@ final class WindowPickerController {
     private var overlays: [(OverlayWindow, WindowPickerView)] = []
     private var completion: ((SCWindow?) -> Void)?
     private var keyMonitor: Any?
-    private var escape: EscapeKeyGrab?
+    private var escape: KeyGrab?
+    private var keys: [KeyGrab] = []
     private(set) var hovered: Candidate?
+    let hint: String
 
-    init(content: SCShareableContent) {
+    init(content: SCShareableContent, hint: String = WindowPickerController.captureHint) {
+        self.hint = hint
         let pid = getpid()
         let byID = Dictionary(content.windows.map { ($0.windowID, $0) }, uniquingKeysWith: { a, _ in a })
         // CGWindowList is ordered front to back, which SCShareableContent is not.
@@ -51,19 +55,17 @@ final class WindowPickerController {
             overlays.append((window, view))
         }
         NSApp.activate()
-        Announcer.announce(Self.hint)
-        escape = EscapeKeyGrab { [weak self] in self?.finish(nil) }
+        Announcer.announce(hint)
+        escape = KeyGrab.escape { [weak self] in self?.finish(nil) }
+        keys = [
+            KeyGrab(kVK_Tab) { [weak self] in self?.cycle(backward: false) },
+            KeyGrab(kVK_Tab, modifiers: UInt32(shiftKey)) { [weak self] in self?.cycle(backward: true) },
+            KeyGrab(kVK_Return) { [weak self] in self?.finish(self?.hovered?.window) },
+            KeyGrab(kVK_Space) { [weak self] in self?.finish(self?.hovered?.window) },
+        ]
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             if event.keyCode == 53 {
                 self?.finish(nil)
-                return nil
-            }
-            if event.keyCode == 48 { // Tab / ⇧Tab: step through windows without the mouse
-                self?.cycle(backward: event.modifierFlags.contains(.shift))
-                return nil
-            }
-            if event.keyCode == 36 || event.keyCode == 49 { // Return / Space
-                self?.finish(self?.hovered?.window)
                 return nil
             }
             return event
@@ -71,7 +73,7 @@ final class WindowPickerController {
         updateHover(cgPoint: ScreenGeometry.flip(NSEvent.mouseLocation))
     }
 
-    static let hint = "Click a window to capture · Tab to choose, Return to capture · Esc to cancel"
+    nonisolated static let captureHint = String(localized: "Click a window to capture · Tab to choose, Return to capture · Esc to cancel")
 
     private func cycle(backward: Bool) {
         guard !candidates.isEmpty else { return }
@@ -104,6 +106,8 @@ final class WindowPickerController {
         self.completion = nil
         escape?.release()
         escape = nil
+        keys.forEach { $0.release() }
+        keys.removeAll()
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
         overlays.forEach { $0.0.orderOut(nil) }
@@ -141,7 +145,7 @@ final class WindowPickerView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        OverlayLabel.draw(WindowPickerController.hint,
+        OverlayLabel.draw(controller?.hint ?? "",
                           at: CGPoint(x: bounds.midX, y: 40), centered: true, in: bounds, fontSize: 13)
         guard let screen, let candidate = controller?.hovered,
               let ctx = NSGraphicsContext.current?.cgContext else { return }

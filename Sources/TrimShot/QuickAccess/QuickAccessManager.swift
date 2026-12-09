@@ -23,7 +23,7 @@ final class QuickAccessManager {
         items.append(item)
         if items.count > maxItems, let oldest = items.first { dismissKeepingCapture(oldest) }
         layout(newItem: item)
-        Announcer.announce("Screenshot ready in the bottom-left corner")
+        Announcer.announce(String(localized: "Screenshot ready in the bottom-left corner"))
 
         let seconds = AppSettings.shared.autoCloseSeconds
         if seconds > 0 {
@@ -40,7 +40,7 @@ final class QuickAccessManager {
         if !item.isHandled {
             do {
                 let url = try ImageExporter.save(item.capture.cgImage, scale: item.capture.scale)
-                HUD.show("Screenshot saved to \(url.deletingLastPathComponent().lastPathComponent)",
+                HUD.show(String(localized: "Screenshot saved to \(url.deletingLastPathComponent().lastPathComponent)"),
                          detail: url.lastPathComponent, symbol: "square.and.arrow.down.fill")
             } catch {
                 ErrorAlert.saveFailed(error)
@@ -140,15 +140,16 @@ final class QuickAccessItem {
     private func copy() {
         isHandled = true
         ImageExporter.copy(capture.cgImage, scale: capture.scale)
-        HUD.show("Copied to clipboard")
+        HUD.show(String(localized: "Copied to clipboard"))
         close(animated: true)
     }
 
     private func save() {
         do {
             let url = try ImageExporter.save(capture.cgImage, scale: capture.scale)
+            ImageExporter.revealIfWanted(url)
             isHandled = true
-            HUD.show("Saved to \(url.deletingLastPathComponent().lastPathComponent)", detail: url.lastPathComponent,
+            HUD.show(String(localized: "Saved to \(url.deletingLastPathComponent().lastPathComponent)"), detail: url.lastPathComponent,
                      symbol: "square.and.arrow.down.fill")
             close(animated: true)
         } catch {

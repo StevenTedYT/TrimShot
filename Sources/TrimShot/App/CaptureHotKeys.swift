@@ -26,7 +26,7 @@ final class CaptureHotKeys: ObservableObject {
         ids.removeAll()
         guard !paused else { return }
         var failures = Set<CaptureAction>()
-        for action in CaptureAction.allCases where action.isAvailable {
+        for action in CaptureAction.allCases {
             guard let hotKey = action.hotKey else { continue }
             if let id = HotKeyManager.shared.register(keyCode: hotKey.keyCode, modifiers: hotKey.carbonModifiers, handler: {
                 CaptureCoordinator.shared.perform(action)

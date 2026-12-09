@@ -102,11 +102,11 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
     func askToSave(then proceed: @escaping () -> Void, cancelled: (() -> Void)? = nil) {
         guard let window else { return }
         let alert = NSAlert()
-        alert.messageText = "Do you want to save the changes made to “\(window.title)”?"
+        alert.messageText = String(localized: "Do you want to save the changes made to “\(window.title)”?")
         alert.informativeText = "Your changes will be lost if you don’t save them."
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
-        let dontSave = alert.addButton(withTitle: "Don’t Save")
+        alert.addButton(withTitle: String(localized: "Save"))
+        alert.addButton(withTitle: String(localized: "Cancel"))
+        let dontSave = alert.addButton(withTitle: String(localized: "Don’t Save"))
         dontSave.keyEquivalent = "d"
         dontSave.keyEquivalentModifierMask = [.command]
         window.makeKeyAndOrderFront(nil)
@@ -129,3 +129,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         AppActivation.windowClosed()
     }
 }
+
+/// An editor that can ask to save before its window closes or the app quits.
+@MainActor
+protocol SaveReviewing: AnyObject {
+    func askToSave(then proceed: @escaping () -> Void, cancelled: (() -> Void)?)
+}
+
+extension EditorWindowController: SaveReviewing {}
+extension VideoEditorWindowController: SaveReviewing {}

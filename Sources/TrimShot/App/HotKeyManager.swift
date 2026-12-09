@@ -62,17 +62,21 @@ final class HotKeyManager {
     }
 }
 
-/// Grabs the Esc key system-wide while a capture overlay is on screen.
+/// Grabs a key system-wide while a capture overlay is on screen.
 /// A local key monitor isn't enough: macOS may refuse to activate a menu-bar app from a hotkey,
-/// in which case Esc would go to the app underneath instead of cancelling the capture.
+/// in which case the key would go to the app underneath instead of the overlay.
 @MainActor
-final class EscapeKeyGrab {
+final class KeyGrab {
     private var id: UInt32?
 
-    init(_ handler: @escaping @MainActor () -> Void) {
-        id = HotKeyManager.shared.register(keyCode: UInt32(kVK_Escape), modifiers: 0) {
+    init(_ keyCode: Int, modifiers: UInt32 = 0, _ handler: @escaping @MainActor () -> Void) {
+        id = HotKeyManager.shared.register(keyCode: UInt32(keyCode), modifiers: modifiers) {
             MainActor.assumeIsolated { handler() }
         }
+    }
+
+    static func escape(_ handler: @escaping @MainActor () -> Void) -> KeyGrab {
+        KeyGrab(kVK_Escape, handler)
     }
 
     func release() {

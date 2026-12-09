@@ -49,10 +49,10 @@ enum SmartCopy {
             pb.clearContents()
             pb.setString(string, forType: .string)
             let count = string.split(separator: "\n").count
-            HUD.show("Text copied (\(count) line\(count > 1 ? "s" : ""))", detail: string.replacingOccurrences(of: "\n", with: " "),
+            HUD.show(count == 1 ? String(localized: "Text copied (1 line)") : String(localized: "Text copied (\(count) lines)"), detail: string.replacingOccurrences(of: "\n", with: " "),
                      symbol: "text.viewfinder")
         case .nothing:
-            HUD.warn("No text or QR code found")
+            HUD.warn(String(localized: "No text or QR code found"))
         }
     }
 }

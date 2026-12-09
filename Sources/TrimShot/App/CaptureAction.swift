@@ -90,12 +90,23 @@ enum CaptureAction: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .area: return "Capture Area"
-        case .window: return "Capture Window"
-        case .fullscreen: return "Capture Fullscreen"
-        case .scrolling: return "Scrolling Capture"
-        case .captureText: return "Capture Text"
-        case .recordScreen: return "Record Screen"
+        case .area: return String(localized: "Capture Area")
+        case .window: return String(localized: "Capture Window")
+        case .fullscreen: return String(localized: "Capture Fullscreen")
+        case .scrolling: return String(localized: "Scrolling Capture")
+        case .captureText: return String(localized: "Capture Text")
+        case .recordScreen: return String(localized: "Record Screen")
+        }
+    }
+
+    var menuTitle: String {
+        switch self {
+        case .area: return String(localized: "Area")
+        case .window: return String(localized: "Window")
+        case .fullscreen: return String(localized: "Full Screen")
+        case .scrolling: return String(localized: "Scrolling")
+        case .captureText: return String(localized: "Text")
+        case .recordScreen: return String(localized: "Record Screen")
         }
     }
 
@@ -110,9 +121,6 @@ enum CaptureAction: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Video recording is planned but not implemented yet.
-    var isAvailable: Bool { self != .recordScreen }
-
     /// Factory shortcut (Settings can change or clear it).
     var defaultHotKey: HotKey? {
         switch self {
@@ -121,7 +129,7 @@ enum CaptureAction: String, CaseIterable, Identifiable {
         case .fullscreen: return .optionShift(kVK_ANSI_3, "3")
         case .scrolling: return .optionShift(kVK_ANSI_6, "6")
         case .captureText: return .optionShift(kVK_ANSI_2, "2")
-        case .recordScreen: return nil
+        case .recordScreen: return .optionShift(kVK_ANSI_7, "7")
         }
     }
 

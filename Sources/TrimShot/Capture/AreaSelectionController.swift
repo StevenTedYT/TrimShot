@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 
 struct AreaSelection {
     let screen: NSScreen
@@ -8,15 +9,33 @@ struct AreaSelection {
     let frozen: CGImage?
 }
 
+enum RecordingPick {
+    case area(AreaSelection)
+    case screen(NSScreen)
+    case window
+}
+
 /// Shows a frozen copy of every screen and lets the user drag a rectangle.
 @MainActor
 final class AreaSelectionController {
     private var windows: [OverlayWindow] = []
-    private var completion: ((AreaSelection?) -> Void)?
+    private var completion: ((RecordingPick?) -> Void)?
     private var keyMonitor: Any?
-    private var escape: EscapeKeyGrab?
+    private var escape: KeyGrab?
+    private var space: KeyGrab?
 
     func begin(frozen: [CGDirectDisplayID: CGImage], hint: String, completion: @escaping (AreaSelection?) -> Void) {
+        start(frozen: frozen, hint: hint, picksSources: false) { pick in
+            if case .area(let selection) = pick { completion(selection) } else { completion(nil) }
+        }
+    }
+
+    func beginRecordingPick(hint: String, completion: @escaping (RecordingPick?) -> Void) {
+        start(frozen: [:], hint: hint, picksSources: true, completion: completion)
+    }
+
+    private func start(frozen: [CGDirectDisplayID: CGImage], hint: String, picksSources: Bool,
+                       completion: @escaping (RecordingPick?) -> Void) {
         self.completion = completion
         let mouseScreen = NSScreen.underMouse
 
@@ -26,7 +45,10 @@ final class AreaSelectionController {
             view.frozenImage = frozen[screen.displayID]
             view.hint = hint
             view.onSelect = { [weak self] rect in
-                self?.finish(AreaSelection(screen: screen, rect: rect, frozen: frozen[screen.displayID]))
+                self?.finish(.area(AreaSelection(screen: screen, rect: rect, frozen: frozen[screen.displayID])))
+            }
+            if picksSources {
+                view.onClick = { [weak self] in self?.finish(.screen(screen)) }
             }
             window.contentView = view
             window.orderFrontRegardless()
@@ -38,7 +60,10 @@ final class AreaSelectionController {
         }
         NSApp.activate()
         Announcer.announce(hint)
-        escape = EscapeKeyGrab { [weak self] in self?.finish(nil) }
+        escape = KeyGrab.escape { [weak self] in self?.finish(nil) }
+        if picksSources {
+            space = KeyGrab(kVK_Space) { [weak self] in self?.finish(.window) }
+        }
 
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
             if event.keyCode == 53 { // Esc
@@ -49,11 +74,13 @@ final class AreaSelectionController {
         }
     }
 
-    private func finish(_ selection: AreaSelection?) {
+    private func finish(_ selection: RecordingPick?) {
         guard let completion else { return }
         self.completion = nil
         escape?.release()
         escape = nil
+        space?.release()
+        space = nil
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
         windows.forEach { $0.orderOut(nil) }
@@ -66,6 +93,7 @@ final class AreaSelectionView: NSView {
     var frozenImage: CGImage?
     var hint: String = ""
     var onSelect: ((CGRect) -> Void)?
+    var onClick: (() -> Void)?
 
     private var startPoint: CGPoint?
     private var currentPoint: CGPoint?
@@ -74,7 +102,7 @@ final class AreaSelectionView: NSView {
     /// Selection made with the arrow keys (no mouse needed).
     private var keyboardRect: CGRect?
 
-    private static let keyboardHint = "Arrows move · ⌥ Arrows resize · ⇧ ×10 · Return to capture · Esc to cancel"
+    private static let keyboardHint = String(localized: "Arrows move · ⌥ Arrows resize · ⇧ ×10 · Return to capture · Esc to cancel")
 
     override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
@@ -129,7 +157,10 @@ final class AreaSelectionView: NSView {
             currentPoint = nil
             needsDisplay = true
         }
-        guard let rect = selectionRect, rect.width >= 4, rect.height >= 4 else { return }
+        guard let rect = selectionRect, rect.width >= 4, rect.height >= 4 else {
+            onClick?()
+            return
+        }
         onSelect?(rect)
     }
 

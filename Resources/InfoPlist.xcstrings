@@ -1,0 +1,24 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "NSCameraUsageDescription" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "TrimShot shows your camera in a bubble in recordings when you turn it on." } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "TrimShot affiche votre caméra dans une bulle dans les enregistrements quand vous l’activez." } }
+      }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "TrimShot records your voice with your screen when you turn on the microphone." } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "TrimShot enregistre votre voix avec l’écran quand vous activez le micro." } }
+      }
+    },
+    "TrimShot Project" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "TrimShot Project" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Projet TrimShot" } }
+      }
+    }
+  },
+  "version" : "1.0"
+}

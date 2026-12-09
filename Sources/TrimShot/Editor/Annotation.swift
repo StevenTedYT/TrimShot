@@ -14,19 +14,19 @@ enum EditorTool: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .select: return "Select"
-        case .crop: return "Crop"
-        case .rectangle: return "Rectangle"
-        case .filledRectangle: return "Filled Rectangle"
-        case .ellipse: return "Ellipse"
-        case .line: return "Line"
-        case .arrow: return "Arrow"
-        case .text: return "Text"
-        case .redact: return "Pixelate"
-        case .spotlight: return "Spotlight"
-        case .counter: return "Step Counter"
-        case .pen: return "Pen"
-        case .highlight: return "Highlight Text"
+        case .select: return String(localized: "Select")
+        case .crop: return String(localized: "Crop")
+        case .rectangle: return String(localized: "Rectangle")
+        case .filledRectangle: return String(localized: "Filled Rectangle")
+        case .ellipse: return String(localized: "Ellipse")
+        case .line: return String(localized: "Line")
+        case .arrow: return String(localized: "Arrow")
+        case .text: return String(localized: "Text")
+        case .redact: return String(localized: "Pixelate")
+        case .spotlight: return String(localized: "Spotlight")
+        case .counter: return String(localized: "Step Counter")
+        case .pen: return String(localized: "Pen")
+        case .highlight: return String(localized: "Highlight Text")
         }
     }
 
@@ -79,9 +79,9 @@ enum TextStyle: String, CaseIterable, Identifiable {
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .plain: return "Plain"
-        case .outline: return "Outline"
-        case .background: return "Background"
+        case .plain: return String(localized: "Plain")
+        case .outline: return String(localized: "Outline")
+        case .background: return String(localized: "Background")
         }
     }
 }

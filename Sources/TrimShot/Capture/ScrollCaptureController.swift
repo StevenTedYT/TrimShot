@@ -23,7 +23,7 @@ final class ScrollCaptureController {
     private var completion: ((CapturedImage?) -> Void)?
     private var loopTask: Task<Void, Never>?
     private var stitcher: ImageStitcher?
-    private var escape: EscapeKeyGrab?
+    private var escape: KeyGrab?
 
     init(screen: NSScreen, rect: CGRect) {
         self.screen = screen
@@ -34,7 +34,7 @@ final class ScrollCaptureController {
         self.completion = completion
         showBorder()
         showControls()
-        escape = EscapeKeyGrab { [weak self] in self?.finish(cancelled: true) }
+        escape = KeyGrab.escape { [weak self] in self?.finish(cancelled: true) }
     }
 
     // MARK: - UI
@@ -93,8 +93,8 @@ final class ScrollCaptureController {
         guard !state.isRunning else { return }
         if state.autoScroll && !Permissions.requestAccessibility() {
             state.autoScroll = false
-            HUD.warn("Auto-scroll needs Accessibility access",
-                      detail: "Enable TrimShot in Privacy & Security → Accessibility, or scroll manually.")
+            HUD.warn(String(localized: "Auto-scroll needs Accessibility access"),
+                      detail: String(localized: "Enable TrimShot in Privacy & Security → Accessibility, or scroll manually."))
         }
         state.isRunning = true
         stitcher = ImageStitcher(axis: state.axis)
@@ -118,8 +118,8 @@ final class ScrollCaptureController {
         // Refresh the content so our own (new) windows are excluded from the frames.
         guard let content = try? await ScreenCapturer.content(),
               let display = ScreenCapturer.display(for: screen, in: content) else {
-            ErrorAlert.show("The scrolling capture couldn’t start.",
-                            detail: "TrimShot couldn’t find the display you selected. Try the capture again.")
+            ErrorAlert.show(String(localized: "The scrolling capture couldn’t start."),
+                            detail: String(localized: "TrimShot couldn’t find the display you selected. Try the capture again."))
             finish(cancelled: true)
             return
         }
@@ -192,7 +192,7 @@ final class ScrollCaptureController {
             if let image {
                 completion(CapturedImage(cgImage: image, scale: self.screen.backingScaleFactor))
             } else {
-                HUD.warn("Nothing captured", detail: "Press Start, then scroll the selected area.")
+                HUD.warn(String(localized: "Nothing captured"), detail: String(localized: "Press Start, then scroll the selected area."))
                 completion(nil)
             }
         }
@@ -237,7 +237,7 @@ private struct ScrollCaptureControls: View {
                     }
                 }
                 .onChange(of: state.lostTrack) { _, lost in
-                    if lost { Announcer.announce("Lost track. Scroll back a little.") }
+                    if lost { Announcer.announce(String(localized: "Lost track. Scroll back a little.")) }
                 }
                 Spacer(minLength: 8)
                 Button("Done", action: onDone)

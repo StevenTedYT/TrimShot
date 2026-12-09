@@ -17,6 +17,9 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN_DIR/$APP_NAME" "$APP/Contents/MacOS/$APP_NAME"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+for catalog in Resources/*.xcstrings; do
+  xcrun xcstringstool compile "$catalog" --output-directory "$APP/Contents/Resources"
+done
 # App icon: compile the Icon Composer document (Liquid Glass layers + dark, clear and tinted variants)
 # into Assets.car, plus AppIcon.icns for older systems. Info.plist already names it (CFBundleIconName).
 if [ -d Resources/AppIcon.icon ]; then

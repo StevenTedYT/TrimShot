@@ -13,7 +13,7 @@ final class PinnedImageWindow: NSPanel {
         let window = PinnedImageWindow(capture: capture)
         openWindows.append(window)
         window.orderFrontRegardless()
-        Announcer.announce("Screenshot pinned. Press Escape to close it.")
+        Announcer.announce(String(localized: "Screenshot pinned. Press Escape to close it."))
     }
 
     private init(capture: CapturedImage) {
@@ -93,13 +93,14 @@ final class PinnedImageWindow: NSPanel {
 
     @objc func copyImage() {
         ImageExporter.copy(capture.cgImage, scale: capture.scale)
-        HUD.show("Copied to clipboard")
+        HUD.show(String(localized: "Copied to clipboard"))
     }
 
     @objc func saveImage() {
         do {
             let url = try ImageExporter.save(capture.cgImage, scale: capture.scale)
-            HUD.show("Saved", detail: url.lastPathComponent, symbol: "square.and.arrow.down.fill")
+            ImageExporter.revealIfWanted(url)
+            HUD.show(String(localized: "Saved"), detail: url.lastPathComponent, symbol: "square.and.arrow.down.fill")
         } catch {
             ErrorAlert.saveFailed(error)
         }
@@ -155,13 +156,13 @@ private final class PinnedImageView: NSImageView {
     override func menu(for event: NSEvent) -> NSMenu? {
         let menu = NSMenu()
         let items: [(String, Selector, String)] = [
-            ("Copy", #selector(PinnedImageWindow.copyImage), "c"),
-            ("Save", #selector(PinnedImageWindow.saveImage), "s"),
-            ("Annotate", #selector(PinnedImageWindow.editImage), ""),
-            ("Close", #selector(PinnedImageWindow.closePin), "w"),
+            (String(localized: "Copy"), #selector(PinnedImageWindow.copyImage), "c"),
+            (String(localized: "Save"), #selector(PinnedImageWindow.saveImage), "s"),
+            (String(localized: "Annotate"), #selector(PinnedImageWindow.editImage), ""),
+            (String(localized: "Close"), #selector(PinnedImageWindow.closePin), "w"),
         ]
         for (title, action, key) in items {
-            if title == "Close" { menu.addItem(.separator()) }
+            if action == #selector(PinnedImageWindow.closePin) { menu.addItem(.separator()) }
             let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
             item.target = owner
             menu.addItem(item)

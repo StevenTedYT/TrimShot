@@ -15,7 +15,11 @@ final class CaptureCoordinator {
     private var scrollController: ScrollCaptureController?
 
     func perform(_ action: CaptureAction) {
-        guard action.isAvailable, !isBusy else { return }
+        if action == .recordScreen && RecordingController.shared.isActive {
+            RecordingController.shared.stop()
+            return
+        }
+        guard !isBusy else { return }
         guard Permissions.hasScreenRecording else {
             Permissions.requestScreenRecordingIfNeeded()
             Permissions.showScreenRecordingAlert()
@@ -31,7 +35,7 @@ final class CaptureCoordinator {
                 case .fullscreen: try await captureFullscreen()
                 case .scrolling: try await captureScrolling()
                 case .captureText: try await captureText()
-                case .recordScreen: break
+                case .recordScreen: try await recordScreen()
                 }
             } catch {
                 handle(error)
@@ -42,12 +46,12 @@ final class CaptureCoordinator {
     // MARK: - Flows
 
     private func captureArea() async throws {
-        guard let selection = try await selectArea(hint: "Drag to capture an area · Arrow keys to use the keyboard · Esc to cancel") else { return }
+        guard let selection = try await selectArea(hint: String(localized: "Drag to capture an area · Arrow keys to use the keyboard · Esc to cancel")) else { return }
         deliver(try await image(for: selection))
     }
 
     private func captureText() async throws {
-        guard let selection = try await selectArea(hint: "Select text or a QR code to copy · Arrow keys to use the keyboard · Esc to cancel") else { return }
+        guard let selection = try await selectArea(hint: String(localized: "Select text or a QR code to copy · Arrow keys to use the keyboard · Esc to cancel")) else { return }
         let capture = try await image(for: selection)
         await SmartCopy.perform(on: capture.cgImage)
     }
@@ -75,7 +79,7 @@ final class CaptureCoordinator {
     }
 
     private func captureScrolling() async throws {
-        guard let selection = try await selectArea(hint: "Select the area to scroll-capture · Arrow keys to use the keyboard · Esc to cancel") else { return }
+        guard let selection = try await selectArea(hint: String(localized: "Select the area to scroll-capture · Arrow keys to use the keyboard · Esc to cancel")) else { return }
         let controller = ScrollCaptureController(screen: selection.screen, rect: selection.rect)
         scrollController = controller
         let result: CapturedImage? = await withCheckedContinuation { continuation in
@@ -83,6 +87,43 @@ final class CaptureCoordinator {
         }
         scrollController = nil
         if let result { deliver(result) }
+    }
+
+    private func recordScreen() async throws {
+        let hint = String(localized: "Drag to record an area · Click to record the whole screen · Space to pick a window · Esc to cancel")
+        let controller = AreaSelectionController()
+        areaController = controller
+        rememberFrontApp()
+        let pick: RecordingPick? = await withCheckedContinuation { continuation in
+            controller.beginRecordingPick(hint: hint) { continuation.resume(returning: $0) }
+        }
+        areaController = nil
+
+        let source: RecordingSource?
+        switch pick {
+        case .area(let selection):
+            source = .display(selection.screen, rect: selection.rect)
+        case .screen(let screen):
+            source = .display(screen, rect: nil)
+        case .window:
+            let content = try await ScreenCapturer.content()
+            let picker = WindowPickerController(content: content, hint: String(localized: "Click a window to record · Tab to choose, Return to record · Esc to cancel"))
+            windowPicker = picker
+            let window: SCWindow? = await withCheckedContinuation { continuation in
+                picker.begin { continuation.resume(returning: $0) }
+            }
+            windowPicker = nil
+            source = window.map { .window($0) }
+        case nil:
+            source = nil
+        }
+        restoreFrontApp()
+        guard let source else { return }
+        let countdown = AppSettings.shared.countdownSeconds
+        if countdown > 0 {
+            guard await Countdown.run(on: source.screen, seconds: countdown) else { return }
+        }
+        try await RecordingController.shared.start(source)
     }
 
     // MARK: - Helpers
@@ -139,7 +180,8 @@ final class CaptureCoordinator {
 
     private func restoreFrontApp() {
         // Give focus back to the app the user was in, unless one of our windows needs it.
-        if EditorWindowController.hasOpenEditors || SettingsWindowController.shared.isVisible { return }
+        if EditorWindowController.hasOpenEditors || VideoEditorWindowController.hasOpenEditors
+            || SettingsWindowController.shared.isVisible { return }
         previousApp?.activate()
         previousApp = nil
     }
@@ -149,7 +191,7 @@ final class CaptureCoordinator {
         if nsError.domain == SCStreamErrorDomain && nsError.code == SCStreamError.userDeclined.rawValue {
             Permissions.showScreenRecordingAlert()
         } else {
-            ErrorAlert.show("The capture couldn’t be completed.", detail: error.localizedDescription)
+            ErrorAlert.show(String(localized: "The capture couldn’t be completed."), detail: error.localizedDescription)
         }
     }
 }

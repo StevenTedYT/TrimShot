@@ -33,6 +33,60 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(autoCloseSeconds, forKey: Keys.autoClose) }
     }
 
+    @Published var recordingDirectory: URL {
+        didSet { defaults.set(recordingDirectory.path, forKey: Keys.recordingDirectory) }
+    }
+
+    @Published var showScreenshotsInFinder: Bool {
+        didSet { defaults.set(showScreenshotsInFinder, forKey: Keys.showScreenshotsInFinder) }
+    }
+
+    @Published var showRecordingsInFinder: Bool {
+        didSet { defaults.set(showRecordingsInFinder, forKey: Keys.showRecordingsInFinder) }
+    }
+
+    @Published var recordSystemAudio: Bool {
+        didSet { defaults.set(recordSystemAudio, forKey: Keys.recordSystemAudio) }
+    }
+
+    @Published var recordMicrophone: Bool {
+        didSet { defaults.set(recordMicrophone, forKey: Keys.recordMicrophone) }
+    }
+
+    @Published var videoFormat: VideoFormat {
+        didSet { defaults.set(videoFormat.rawValue, forKey: Keys.videoFormat) }
+    }
+
+    @Published var keystrokeMode: KeystrokeMode {
+        didSet { defaults.set(keystrokeMode.rawValue, forKey: Keys.keystrokeMode) }
+    }
+
+    @Published var screenshotNameFormat: String {
+        didSet { defaults.set(screenshotNameFormat, forKey: Keys.screenshotNameFormat) }
+    }
+
+    @Published var recordingNameFormat: String {
+        didSet { defaults.set(recordingNameFormat, forKey: Keys.recordingNameFormat) }
+    }
+
+    @Published var webcamShape: WebcamShape {
+        didSet { defaults.set(webcamShape.rawValue, forKey: Keys.webcamShape) }
+    }
+
+    @Published var recordCamera: Bool {
+        didSet { defaults.set(recordCamera, forKey: Keys.recordCamera) }
+    }
+
+    @Published var recordKeystrokes: Bool {
+        didSet { defaults.set(recordKeystrokes, forKey: Keys.recordKeystrokes) }
+    }
+
+    static let countdownChoices = [0, 3, 5, 10]
+
+    @Published var countdownSeconds: Int {
+        didSet { defaults.set(countdownSeconds, forKey: Keys.countdownSeconds) }
+    }
+
     /// Capture shortcuts by `CaptureAction.rawValue`; a missing entry means "no shortcut".
     @Published var hotKeys: [String: HotKey] {
         didSet {
@@ -56,12 +110,36 @@ final class AppSettings: ObservableObject {
         hotKeys = map
     }
 
+    private func addRecordHotKeyOnce() {
+        guard !defaults.bool(forKey: Keys.addedRecordHotKey) else { return }
+        defaults.set(true, forKey: Keys.addedRecordHotKey)
+        guard let hotKey = CaptureAction.recordScreen.defaultHotKey,
+              hotKeys[CaptureAction.recordScreen.rawValue] == nil,
+              !hotKeys.values.contains(hotKey) else { return }
+        hotKeys[CaptureAction.recordScreen.rawValue] = hotKey
+    }
+
     private enum Keys {
         static let hotKeys = "captureHotKeys"
         static let saveDirectory = "saveDirectory"
         static let imageFormat = "imageFormat"
         static let playSound = "playSound"
         static let autoClose = "autoCloseSeconds"
+        static let recordingDirectory = "recordingDirectory"
+        static let recordSystemAudio = "recordSystemAudio"
+        static let showScreenshotsInFinder = "showScreenshotsInFinder"
+        static let showRecordingsInFinder = "showRecordingsInFinder"
+        static let recordMicrophone = "recordMicrophone"
+        static let recordingCountdown = "recordingCountdown"
+        static let countdownSeconds = "countdownSeconds"
+        static let recordKeystrokes = "recordKeystrokes"
+        static let recordCamera = "recordCamera"
+        static let webcamShape = "webcamShape"
+        static let screenshotNameFormat = "screenshotNameFormat"
+        static let recordingNameFormat = "recordingNameFormat"
+        static let keystrokeMode = "keystrokeMode"
+        static let videoFormat = "videoFormat"
+        static let addedRecordHotKey = "addedRecordHotKey"
     }
 
     static var defaultDirectory: URL {
@@ -75,12 +153,31 @@ final class AppSettings: ObservableObject {
         } else {
             saveDirectory = Self.defaultDirectory
         }
+        if let path = defaults.string(forKey: Keys.recordingDirectory) {
+            recordingDirectory = URL(fileURLWithPath: path, isDirectory: true)
+        } else {
+            recordingDirectory = Self.defaultDirectory
+        }
+        showScreenshotsInFinder = defaults.bool(forKey: Keys.showScreenshotsInFinder)
+        showRecordingsInFinder = defaults.bool(forKey: Keys.showRecordingsInFinder)
+        recordSystemAudio = defaults.object(forKey: Keys.recordSystemAudio) as? Bool ?? true
+        recordMicrophone = defaults.object(forKey: Keys.recordMicrophone) as? Bool ?? false
+        videoFormat = VideoFormat(rawValue: defaults.string(forKey: Keys.videoFormat) ?? "") ?? .mp4
+        keystrokeMode = KeystrokeMode(rawValue: defaults.string(forKey: Keys.keystrokeMode) ?? "") ?? .all
+        screenshotNameFormat = defaults.string(forKey: Keys.screenshotNameFormat) ?? FileNameTemplate.screenshotDefault
+        recordingNameFormat = defaults.string(forKey: Keys.recordingNameFormat) ?? FileNameTemplate.recordingDefault
+        webcamShape = WebcamShape(rawValue: defaults.string(forKey: Keys.webcamShape) ?? "") ?? .circle
+        recordCamera = defaults.bool(forKey: Keys.recordCamera)
+        recordKeystrokes = defaults.bool(forKey: Keys.recordKeystrokes)
+        countdownSeconds = defaults.object(forKey: Keys.countdownSeconds) as? Int
+            ?? ((defaults.object(forKey: Keys.recordingCountdown) as? Bool ?? true) ? 3 : 0)
         imageFormat = ImageFormat(rawValue: defaults.string(forKey: Keys.imageFormat) ?? "") ?? .png
         playSound = defaults.object(forKey: Keys.playSound) as? Bool ?? true
         autoCloseSeconds = defaults.object(forKey: Keys.autoClose) as? Int ?? 0
         if let data = defaults.data(forKey: Keys.hotKeys),
            let stored = try? JSONDecoder().decode([String: HotKey].self, from: data) {
             hotKeys = stored
+            addRecordHotKeyOnce()
         } else {
             hotKeys = Self.defaultHotKeys
         }
