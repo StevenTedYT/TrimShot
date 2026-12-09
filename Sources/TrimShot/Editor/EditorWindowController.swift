@@ -129,3 +129,12 @@ final class EditorWindowController: NSWindowController, NSWindowDelegate {
         AppActivation.windowClosed()
     }
 }
+
+/// An editor that can ask to save before its window closes or the app quits.
+@MainActor
+protocol SaveReviewing: AnyObject {
+    func askToSave(then proceed: @escaping () -> Void, cancelled: (() -> Void)?)
+}
+
+extension EditorWindowController: SaveReviewing {}
+extension VideoEditorWindowController: SaveReviewing {}

@@ -48,6 +48,19 @@ final class TrimTests: XCTestCase {
         XCTAssertEqual(RecordingEdits.load(from: folder), edits)
     }
 
+    func testProjectNameHidesTheTrimshotExtension() {
+        XCTAssertEqual(RecordingProject.name(of: URL(fileURLWithPath: "/tmp/Demo.trimshot")), "Demo")
+        XCTAssertEqual(RecordingProject.name(of: URL(fileURLWithPath: "/tmp/Old Recording")), "Old Recording")
+    }
+
+    func testOnlyRecordingsInApplicationSupportAreWorkingCopies() throws {
+        let copy = try RecordingProject.makeWorkingCopy(named: "Test \(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: copy) }
+        XCTAssertEqual(copy.pathExtension, "trimshot")
+        XCTAssertTrue(RecordingProject.isWorkingCopy(copy))
+        XCTAssertFalse(RecordingProject.isWorkingCopy(URL(fileURLWithPath: NSHomeDirectory() + "/Downloads/Demo.trimshot")))
+    }
+
     func testMissingProjectFileGivesDefaults() {
         XCTAssertEqual(RecordingEdits.load(from: URL(fileURLWithPath: "/nonexistent")), RecordingEdits())
     }

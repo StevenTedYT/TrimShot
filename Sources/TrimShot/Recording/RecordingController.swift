@@ -55,7 +55,7 @@ final class RecordingController: ObservableObject {
 
     private func begin(_ target: RecordingTarget, captureRect: CGRect) async throws {
         let settings = AppSettings.shared
-        let folder = try Self.makeProjectFolder(in: settings.recordingDirectory)
+        let folder = try Self.makeProjectFolder()
         let microphone = settings.recordMicrophone && OptionalPermission.microphone.isGranted
         let session = try RecordingSession(target: target, systemAudio: settings.recordSystemAudio,
                                            microphone: microphone, url: folder.appendingPathComponent("raw.mov"))
@@ -116,7 +116,6 @@ final class RecordingController: ObservableObject {
                                         webcamStart: webcam == nil ? nil : webcamStart ?? 0)
                         .save(in: url.deletingLastPathComponent())
                 }
-                if AppSettings.shared.showRecordingsInFinder { NSWorkspace.shared.activateFileViewerSelecting([url]) }
                 await VideoEditorWindowController.open(folder: url.deletingLastPathComponent())
             } catch {
                 ErrorAlert.show(String(localized: "The recording couldn’t be saved."), detail: error.localizedDescription)
@@ -124,17 +123,10 @@ final class RecordingController: ObservableObject {
         }
     }
 
-    private static func makeProjectFolder(in directory: URL) throws -> URL {
+    private static func makeProjectFolder() throws -> URL {
         let name = FileNameTemplate.render(AppSettings.shared.recordingNameFormat, date: Date(),
                                            fallback: FileNameTemplate.recordingDefault)
-        var folder = directory.appendingPathComponent(name, isDirectory: true)
-        var counter = 2
-        while FileManager.default.fileExists(atPath: folder.path) {
-            folder = directory.appendingPathComponent("\(name) (\(counter))", isDirectory: true)
-            counter += 1
-        }
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        return folder
+        return try RecordingProject.makeWorkingCopy(named: name)
     }
 }
 

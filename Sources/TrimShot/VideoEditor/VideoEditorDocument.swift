@@ -6,7 +6,12 @@ import Foundation
 
 @MainActor
 final class VideoEditorDocument: ObservableObject {
-    let folder: URL
+    /// The `.trimshot` package edits are saved into: a working copy until people save the project.
+    @Published private(set) var folder: URL
+    /// The unsaved copy made by Record Screen, deleted when the editor closes.
+    private let workingCopy: URL?
+    /// Whether the current edits reached a video file or the clipboard, so closing without saving loses nothing asked for.
+    @Published private(set) var exportedCurrentEdits = false
     let player = AVPlayer()
     let asset: AVAsset
     let duration: Double
@@ -22,6 +27,7 @@ final class VideoEditorDocument: ObservableObject {
             guard edits != oldValue else { return }
             composer.update(edits)
             if !isPlaying { refreshPreview() }
+            exportedCurrentEdits = false
             scheduleSave()
         }
     }
@@ -48,6 +54,11 @@ final class VideoEditorDocument: ObservableObject {
 
     private var timeObserver: Any?
     private var saveWork: DispatchWorkItem?
+
+    var projectName: String { RecordingProject.name(of: folder) }
+    var isSavedProject: Bool { workingCopy == nil || folder != workingCopy }
+    /// Closing now would delete a recording people neither saved nor exported.
+    var needsSaveDecision: Bool { !isSavedProject && !exportedCurrentEdits }
 
     var trimEnd: Double { edits.end(duration: duration) }
     var hasWebcam: Bool { webcamTrackID != nil }
@@ -98,6 +109,7 @@ final class VideoEditorDocument: ObservableObject {
     private init(folder: URL, asset: AVAsset, trackID: CMPersistentTrackID, webcamTrackID: CMPersistentTrackID?,
                  sourceSize: CGSize, duration: CMTime, events: RecordingEvents) {
         self.folder = folder
+        workingCopy = RecordingProject.isWorkingCopy(folder) ? folder : nil
         self.asset = asset
         self.trackID = trackID
         self.webcamTrackID = webcamTrackID
@@ -137,6 +149,10 @@ final class VideoEditorDocument: ObservableObject {
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         timeObserver = nil
         saveNow()
+        if let workingCopy {
+            player.replaceCurrentItem(with: nil)
+            try? FileManager.default.removeItem(at: workingCopy)
+        }
     }
 
     func togglePlay() {
@@ -178,12 +194,12 @@ final class VideoEditorDocument: ObservableObject {
         let url: URL
         switch destination {
         case .folder:
-            url = VideoExporter.uniqueURL(named: folder.lastPathComponent, format: format,
+            url = VideoExporter.uniqueURL(named: projectName, format: format,
                                           in: AppSettings.shared.recordingDirectory)
         case .clipboard:
             let temp = FileManager.default.temporaryDirectory.appendingPathComponent("TrimShot", isDirectory: true)
             try? FileManager.default.createDirectory(at: temp, withIntermediateDirectories: true)
-            url = temp.appendingPathComponent("\(folder.lastPathComponent).\(format.fileExtension)")
+            url = temp.appendingPathComponent("\(projectName).\(format.fileExtension)")
         case .file(let chosen):
             url = chosen
         }
@@ -210,10 +226,54 @@ final class VideoEditorDocument: ObservableObject {
         let panel = NSSavePanel()
         let format = AppSettings.shared.videoFormat
         panel.allowedContentTypes = [format.utType]
-        panel.nameFieldStringValue = "\(folder.lastPathComponent).\(format.fileExtension)"
+        panel.nameFieldStringValue = "\(projectName).\(format.fileExtension)"
         panel.directoryURL = AppSettings.shared.recordingDirectory
         guard panel.runModal() == .OK, let url = panel.url else { return }
         export(to: .file(url))
+    }
+
+    /// ⌘S and the Save Project button. A saved project already keeps every edit, so this only confirms it.
+    @discardableResult
+    func saveProject() -> Bool {
+        if isPlaying { togglePlay() }
+        guard !isSavedProject else {
+            saveNow()
+            HUD.show(String(localized: "Project Saved"), detail: folder.lastPathComponent, symbol: "checkmark.circle.fill")
+            return true
+        }
+        let panel = NSSavePanel()
+        panel.allowedContentTypes = [RecordingProject.utType]
+        panel.nameFieldStringValue = projectName
+        panel.directoryURL = AppSettings.shared.recordingDirectory
+        panel.title = String(localized: "Save Project")
+        panel.message = String(localized: "Open the project later in TrimShot to change your edits.")
+        panel.prompt = String(localized: "Save")
+        let alsoExport = NSButton(checkboxWithTitle: String(localized: "Also export the video"), target: nil, action: nil)
+        alsoExport.state = RecordingProject.exportsWithSave ? .on : .off
+        let accessory = NSView(frame: CGRect(x: 0, y: 0, width: alsoExport.fittingSize.width + 40, height: 36))
+        alsoExport.frame.origin = CGPoint(x: 20, y: (36 - alsoExport.fittingSize.height) / 2)
+        alsoExport.frame.size = alsoExport.fittingSize
+        accessory.addSubview(alsoExport)
+        panel.accessoryView = accessory
+        guard panel.runModal() == .OK, let url = panel.url else { return false }
+        let exportToo = alsoExport.state == .on
+        RecordingProject.exportsWithSave = exportToo
+
+        saveNow()
+        do {
+            try RecordingProject.copy(folder, to: url)
+        } catch {
+            ErrorAlert.show(String(localized: "The project couldn’t be saved."), detail: error.localizedDescription)
+            return false
+        }
+        folder = url
+        if exportToo {
+            export(to: .file(VideoExporter.uniqueURL(named: projectName, format: AppSettings.shared.videoFormat,
+                                                     in: url.deletingLastPathComponent())))
+        } else {
+            HUD.show(String(localized: "Project Saved"), detail: url.lastPathComponent, symbol: "checkmark.circle.fill")
+        }
+        return true
     }
 
     func cancelExport() {
@@ -221,6 +281,7 @@ final class VideoEditorDocument: ObservableObject {
     }
 
     private func finishExport(_ url: URL, destination: ExportDestination) {
+        exportedCurrentEdits = true
         switch destination {
         case .clipboard:
             let pasteboard = NSPasteboard.general

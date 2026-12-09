@@ -51,14 +51,22 @@ struct VideoEditorView: View {
                 Button {
                     doc.exportWithPanel()
                 } label: {
-                    Label("Export…", systemImage: "square.and.arrow.up")
+                    Label("Export Video…", systemImage: "square.and.arrow.up")
                 }
-                .help(Text("Export to a location you choose (⇧⌘S)"))
+                .help(Text("Export the video to a location you choose (⇧⌘S)"))
+            }
+            // Two separate outcomes: a project people can reopen, and a video file to share.
+            if !doc.isSavedProject {
+                ToolbarItem {
+                    Button("Save Project…") { doc.saveProject() }
+                        .help(Text("Save a .trimshot file you can reopen to change your edits (⌘S)"))
+                }
             }
             ToolbarItem {
-                Button("Save") { doc.export(to: .folder) }
+                Button("Export") { doc.export(to: .folder) }
                     .buttonStyle(.glassProminent)
-                    .help(Text("Export to your recordings folder (⌘S)"))
+                    .keyboardShortcut("e", modifiers: .command)
+                    .help(Text("Export the video to your recordings folder (⌘E)"))
             }
             ToolbarItem(placement: .primaryAction) {
                 Button {

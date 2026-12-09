@@ -12,6 +12,12 @@
         "en" : { "stringUnit" : { "state" : "translated", "value" : "TrimShot records your voice with your screen when you turn on the microphone." } },
         "fr" : { "stringUnit" : { "state" : "translated", "value" : "TrimShot enregistre votre voix avec l’écran quand vous activez le micro." } }
       }
+    },
+    "TrimShot Project" : {
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "TrimShot Project" } },
+        "fr" : { "stringUnit" : { "state" : "translated", "value" : "Projet TrimShot" } }
+      }
     }
   },
   "version" : "1.0"

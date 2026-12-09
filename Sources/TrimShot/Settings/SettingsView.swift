@@ -260,7 +260,7 @@ struct RecordingSettingsView: View {
                     ForEach(VideoFormat.allCases) { Text($0.label).tag($0) }
                 }
                 FileNameField(template: $settings.recordingNameFormat, fallback: FileNameTemplate.recordingDefault)
-                Toggle("Show in Finder after recording", isOn: $settings.showRecordingsInFinder)
+                Toggle("Show in Finder after exporting", isOn: $settings.showRecordingsInFinder)
                 Button("Reset to Downloads") { settings.recordingDirectory = AppSettings.defaultDirectory }
             }
 

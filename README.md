@@ -54,10 +54,13 @@ TrimShot (fullscreen / area / window); switching it off gives them back to macOS
   and the menu bar icon turns into a Stop button with the elapsed time. The bar, the camera bubble and TrimShot's
   other windows never appear in the video.
 - **Audio**: system audio, microphone, both or none (Settings › Recording).
-- **What gets saved**: each recording is a folder in your recordings folder (Downloads by default, changeable in
-  Settings › Recording) with the raw video without cursor (`raw.mov`), the camera (`webcam.mov`), the timed pointer,
-  click and key events (`events.json`) and your edits (`project.json`). Cursor, clicks, zooms, camera and keys are drawn
-  at preview and export time, so every effect stays editable. Reopen a recording with File › Open Recording… (⌥⌘O).
+- **What gets saved**: nothing lands in your recordings folder until you ask. Export writes only the video; Save
+  Project… (⌘S) writes a `.trimshot` file you can double-click later to keep editing. Finder shows it as one file; inside
+  are the raw video without cursor (`raw.mov`), the camera (`webcam.mov`), the timed pointer, click and key events
+  (`events.json`) and your edits (`project.json`). Cursor, clicks, zooms, camera and keys are drawn at preview and export
+  time, so every effect stays editable. Until it is saved, a recording lives in `~/Library/Application Support/TrimShot`;
+  closing it without saving or exporting asks first. Reopen a project with File › Open Recording… (⌥⌘O), which also
+  opens recording folders from earlier versions.
 - **File names**: screenshots and recordings are named from a template you set in Settings (`{date}`, `{time}`,
   `{year}`, `{month}`, `{day}`, `{hour}`, `{minute}`, `{second}`), with a live example.
 - **Recording editor**: opens when you stop.
@@ -72,8 +75,9 @@ TrimShot (fullscreen / area / window); switching it off gives them back to macOS
   - Camera as a bubble or a rectangle in a corner, with size control.
   - Keys you press, all of them or shortcuts only, with adjustable position, size and opacity.
   - Space plays and pauses, ← and → step one frame, Delete removes the selected zoom or blur.
-  - Export to MP4 (H.264), MOV (HEVC) or GIF: Save writes to your recordings folder, Copy puts the file on the
-    clipboard, Export… asks where. The default format is in Settings › Recording.
+  - Export to MP4 (H.264), MOV (HEVC) or GIF: Export (⌘E) writes to your recordings folder, Copy puts the file on the
+    clipboard, Export Video… (⇧⌘S) asks where. Save Project… can export the video next to the project in the same
+    step. The default format is in Settings › Recording.
 - **Languages**: English and French.
 
 ## Permissions

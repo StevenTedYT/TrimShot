@@ -270,6 +270,16 @@
         }
       }
     },
+    "Also export the video": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporter aussi la vidéo"
+          }
+        }
+      }
+    },
     "Amount": {
       "localizations": {
         "fr": {
@@ -622,22 +632,22 @@
         }
       }
     },
-    "Choose a TrimShot recording folder.": {
+    "Choose a .trimshot file saved from the video editor.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez un dossier d’enregistrement TrimShot."
+            "value": "Choisissez un fichier .trimshot enregistré depuis l’éditeur vidéo."
           }
         }
       }
     },
-    "Choose a folder created by Record Screen. It contains a raw.mov file.": {
+    "Choose a TrimShot project.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choisissez un dossier créé par Enregistrer l’écran. Il contient un fichier raw.mov."
+            "value": "Choisissez un projet TrimShot."
           }
         }
       }
@@ -922,6 +932,16 @@
         }
       }
     },
+    "Do you want to save the project “%@”?": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voulez-vous enregistrer le projet « %@ » ?"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "fr": {
@@ -1072,6 +1092,16 @@
         }
       }
     },
+    "Export Video…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exporter la vidéo…"
+          }
+        }
+      }
+    },
     "Export format": {
       "localizations": {
         "fr": {
@@ -1082,22 +1112,22 @@
         }
       }
     },
-    "Export to a location you choose (⇧⌘S)": {
+    "Export the video to a location you choose (⇧⌘S)": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exporter à l’emplacement de votre choix (⇧⌘S)"
+            "value": "Exporter la vidéo à l’emplacement de votre choix (⇧⌘S)"
           }
         }
       }
     },
-    "Export to your recordings folder (⌘S)": {
+    "Export the video to your recordings folder (⌘E)": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exporter dans votre dossier d’enregistrements (⌘S)"
+            "value": "Exporter la vidéo dans votre dossier d’enregistrements (⌘E)"
           }
         }
       }
@@ -1705,6 +1735,16 @@
         }
       }
     },
+    "Open the project later in TrimShot to change your edits.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rouvrez le projet dans TrimShot pour modifier votre montage."
+          }
+        }
+      }
+    },
     "Opens the editor": {
       "localizations": {
         "fr": {
@@ -1901,6 +1941,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aperçu"
+          }
+        }
+      }
+    },
+    "Project Saved": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projet enregistré"
           }
         }
       }
@@ -2151,6 +2201,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enregistrer"
+          }
+        }
+      }
+    },
+    "Save Project": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer le projet"
+          }
+        }
+      }
+    },
+    "Save Project…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer le projet…"
+          }
+        }
+      }
+    },
+    "Save a .trimshot file you can reopen to change your edits (⌘S)": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer un fichier .trimshot à rouvrir pour modifier le montage (⌘S)"
           }
         }
       }
@@ -2475,12 +2555,12 @@
         }
       }
     },
-    "Show in Finder after recording": {
+    "Show in Finder after exporting": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Afficher dans le Finder après l’enregistrement"
+            "value": "Afficher dans le Finder après l’export"
           }
         }
       }
@@ -2716,6 +2796,26 @@
         }
       }
     },
+    "The project couldn’t be saved.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le projet n’a pas pu être enregistré."
+          }
+        }
+      }
+    },
+    "The recording and your edits will be deleted if you don’t save the project or export the video.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’enregistrement et votre montage seront supprimés si vous n’enregistrez pas le projet ou n’exportez pas la vidéo."
+          }
+        }
+      }
+    },
     "The recording couldn’t be opened.": {
       "localizations": {
         "fr": {
@@ -2766,12 +2866,12 @@
         }
       }
     },
-    "This folder isn’t a TrimShot recording.": {
+    "This isn’t a TrimShot project.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce dossier n’est pas un enregistrement TrimShot."
+            "value": "Ce n’est pas un projet TrimShot."
           }
         }
       }

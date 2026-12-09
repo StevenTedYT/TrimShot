@@ -85,15 +85,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
-    /// Quitting goes through each editor with unsaved changes, one sheet at a time.
+    /// Quitting goes through each editor with unsaved changes, one sheet at a time: images with unsaved
+    /// edits, then recordings that were neither saved as a project nor exported.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        let edited = EditorWindowController.editedControllers
+        let edited: [SaveReviewing] = EditorWindowController.editedControllers
+            + VideoEditorWindowController.undecidedControllers
         guard !edited.isEmpty else { return .terminateNow }
         reviewBeforeQuitting(edited)
         return .terminateLater
     }
 
-    private func reviewBeforeQuitting(_ controllers: [EditorWindowController]) {
+    /// Quitting doesn't close windows: save each recording's edits and delete the unsaved working copies.
+    func applicationWillTerminate(_ notification: Notification) {
+        VideoEditorWindowController.closeAllDocuments()
+    }
+
+    private func reviewBeforeQuitting(_ controllers: [SaveReviewing]) {
         guard let first = controllers.first else {
             NSApp.reply(toApplicationShouldTerminate: true)
             return
@@ -111,7 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func openInEditor(_ url: URL) {
-        if FileManager.default.fileExists(atPath: url.appendingPathComponent("raw.mov").path) {
+        if RecordingProject.isProject(url) {
             Task { await VideoEditorWindowController.open(folder: url) }
             return
         }
@@ -205,17 +212,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func openRecording(_ sender: Any?) {
         let panel = NSOpenPanel()
+        // Folders stay choosable for recordings made before projects became .trimshot files.
         panel.canChooseDirectories = true
-        panel.canChooseFiles = false
+        panel.canChooseFiles = true
+        panel.allowedContentTypes = [RecordingProject.utType, .folder]
         panel.allowsMultipleSelection = false
         panel.directoryURL = AppSettings.shared.recordingDirectory
-        panel.message = String(localized: "Choose a TrimShot recording folder.")
+        panel.message = String(localized: "Choose a TrimShot project.")
         panel.prompt = String(localized: "Open")
         NSApp.activate()
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        guard FileManager.default.fileExists(atPath: url.appendingPathComponent("raw.mov").path) else {
-            ErrorAlert.show(String(localized: "This folder isn’t a TrimShot recording."),
-                            detail: String(localized: "Choose a folder created by Record Screen. It contains a raw.mov file."))
+        guard RecordingProject.isProject(url) else {
+            ErrorAlert.show(String(localized: "This isn’t a TrimShot project."),
+                            detail: String(localized: "Choose a .trimshot file saved from the video editor."))
             return
         }
         Task { await VideoEditorWindowController.open(folder: url) }

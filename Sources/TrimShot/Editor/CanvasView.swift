@@ -515,6 +515,12 @@ final class CanvasView: NSView, NSTextFieldDelegate, NSMenuItemValidation {
         case #selector(redo(_:)):
             menuItem.title = doc.redoActionName.map { String(localized: "Redo \($0)") } ?? String(localized: "Redo")
             return doc.canRedo
+        case #selector(saveDocument(_:)):
+            menuItem.title = String(localized: "Save") // the video editor renames it "Save Project…"
+            return true
+        case #selector(saveDocumentAs(_:)):
+            menuItem.title = String(localized: "Export…")
+            return true
         case #selector(delete(_:)): return doc.selectedID != nil
         case #selector(zoomIn(_:)): return currentZoom < 8 - 0.001
         case #selector(zoomOut(_:)): return currentZoom > 0.1 + 0.001
