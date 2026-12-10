@@ -4,11 +4,33 @@ import UniformTypeIdentifiers
 enum ImageFormat: String, CaseIterable, Identifiable {
     case png
     case jpeg
+    case webp
 
     var id: String { rawValue }
-    var label: String { self == .png ? "PNG" : "JPEG" }
-    var fileExtension: String { self == .png ? "png" : "jpg" }
-    var utType: UTType { self == .png ? .png : .jpeg }
+
+    var label: String {
+        switch self {
+        case .png: "PNG"
+        case .jpeg: "JPEG"
+        case .webp: "WebP"
+        }
+    }
+
+    var fileExtension: String {
+        switch self {
+        case .png: "png"
+        case .jpeg: "jpg"
+        case .webp: "webp"
+        }
+    }
+
+    var utType: UTType {
+        switch self {
+        case .png: .png
+        case .jpeg: .jpeg
+        case .webp: .webP
+        }
+    }
 }
 
 final class AppSettings: ObservableObject {
@@ -22,6 +44,14 @@ final class AppSettings: ObservableObject {
 
     @Published var imageFormat: ImageFormat {
         didSet { defaults.set(imageFormat.rawValue, forKey: Keys.imageFormat) }
+    }
+
+    @Published var videoCompression: VideoCompression {
+        didSet { defaults.set(videoCompression.rawValue, forKey: Keys.videoCompression) }
+    }
+
+    @Published var compressScreenshots: Bool {
+        didSet { defaults.set(compressScreenshots, forKey: Keys.compressScreenshots) }
     }
 
     @Published var playSound: Bool {
@@ -124,6 +154,8 @@ final class AppSettings: ObservableObject {
         static let saveDirectory = "saveDirectory"
         static let imageFormat = "imageFormat"
         static let playSound = "playSound"
+        static let compressScreenshots = "compressScreenshots"
+        static let videoCompression = "videoCompression"
         static let autoClose = "autoCloseSeconds"
         static let recordingDirectory = "recordingDirectory"
         static let recordSystemAudio = "recordSystemAudio"
@@ -172,6 +204,8 @@ final class AppSettings: ObservableObject {
         countdownSeconds = defaults.object(forKey: Keys.countdownSeconds) as? Int
             ?? ((defaults.object(forKey: Keys.recordingCountdown) as? Bool ?? true) ? 3 : 0)
         imageFormat = ImageFormat(rawValue: defaults.string(forKey: Keys.imageFormat) ?? "") ?? .png
+        compressScreenshots = defaults.bool(forKey: Keys.compressScreenshots)
+        videoCompression = VideoCompression(rawValue: defaults.string(forKey: Keys.videoCompression) ?? "") ?? .off
         playSound = defaults.object(forKey: Keys.playSound) as? Bool ?? true
         autoCloseSeconds = defaults.object(forKey: Keys.autoClose) as? Int ?? 0
         if let data = defaults.data(forKey: Keys.hotKeys),

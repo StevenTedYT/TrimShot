@@ -10,6 +10,7 @@ enum ImageExporter {
     }
 
     static func encode(_ image: CGImage, scale: CGFloat, format: ImageFormat) -> Data? {
+        if format == .webp { return WebPEncoder.encode(image) }
         let data = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(data, format.utType.identifier as CFString, 1, nil) else { return nil }
         var props: [CFString: Any] = [
@@ -26,8 +27,12 @@ enum ImageExporter {
     @discardableResult
     static func save(_ image: CGImage, scale: CGFloat, directory: URL? = nil) throws -> URL {
         let format = AppSettings.shared.imageFormat
-        guard let data = encode(image, scale: scale, format: format) else {
+        guard var data = encode(image, scale: scale, format: format) else {
             throw NSError(domain: "TrimShot", code: 1, userInfo: [NSLocalizedDescriptionKey: "Could not encode image"])
+        }
+        if format == .png, AppSettings.shared.compressScreenshots,
+           let compressed = ImageCompressor.palettePNG(image, scale: scale)?.data, compressed.count < data.count {
+            data = compressed
         }
         return try save(data: data, format: format, directory: directory)
     }

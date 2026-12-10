@@ -75,7 +75,8 @@ final class FrameComposer: @unchecked Sendable {
 
         let canvas = CGRect(origin: .zero, size: outputSize)
         let shortSide = min(outputSize.width, outputSize.height)
-        let available = canvas.insetBy(dx: shortSide * edits.padding, dy: shortSide * edits.padding)
+        let padding = edits.showsBackground ? edits.padding : 0
+        let available = canvas.insetBy(dx: shortSide * padding, dy: shortSide * padding)
         let scale = min(available.width / sourceSize.width, available.height / sourceSize.height)
         let frame = CGRect(x: available.midX - sourceSize.width * scale / 2,
                            y: available.midY - sourceSize.height * scale / 2,
@@ -90,8 +91,10 @@ final class FrameComposer: @unchecked Sendable {
             kCIInputMaskImageKey: mask,
         ])
 
-        var result = background(edits.background, in: canvas)
-        if edits.shadow > 0 && edits.padding > 0 {
+        // Without a background the video fills the frame and what's left around it (rounded corners) stays transparent.
+        var result = edits.showsBackground ? background(edits.background, in: canvas)
+                                           : CIImage(color: .clear).cropped(to: canvas)
+        if edits.showsBackground && edits.shadow > 0 && padding > 0 {
             let blur = shortSide * 0.04 * edits.shadow
             let shadow = softShadow(frame, radius: radius, blur: blur, alpha: 0.45 * edits.shadow)
                 .transformed(by: CGAffineTransform(translationX: 0, y: -shortSide * 0.012 * edits.shadow))
@@ -325,10 +328,10 @@ final class RecordingCompositor: NSObject, AVVideoCompositing, @unchecked Sendab
 
 extension FrameComposer {
     func videoComposition(trackID: CMPersistentTrackID, webcamTrackID: CMPersistentTrackID?, duration: CMTime,
-                          renderSize: CGSize) -> AVVideoComposition {
+                          renderSize: CGSize, frameRate: Int32 = 60) -> AVVideoComposition {
         var configuration = AVVideoComposition.Configuration()
         configuration.customVideoCompositorClass = RecordingCompositor.self
-        configuration.frameDuration = CMTime(value: 1, timescale: 60)
+        configuration.frameDuration = CMTime(value: 1, timescale: frameRate)
         configuration.renderSize = CGSize(width: Int(renderSize.width) & ~1, height: Int(renderSize.height) & ~1)
         configuration.instructions = [RecordingInstruction(timeRange: CMTimeRange(start: .zero, duration: duration),
                                                            trackID: trackID, webcamTrackID: webcamTrackID,

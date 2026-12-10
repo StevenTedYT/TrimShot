@@ -48,6 +48,8 @@ TrimShot (fullscreen / area / window); switching it off gives them back to macOS
 - **Inspector** (⌥⌘I): options of the active tool or the selected annotation (color, line width, text size and style,
   crop size) and **Compress** (8-bit palette PNG: lossless when ≤ 256 colors, otherwise median-cut quantization;
   typically −65 to −77 %). The status bar at the bottom shows zoom and file size.
+- **Formats**: PNG, JPEG or lossless WebP (about a quarter smaller than PNG), set in Settings › Screenshot.
+  Compress screenshots there to save every PNG with the 8-bit palette automatically.
 - **Smart copy**: area capture → QR code link copied, otherwise all the visible text.
 - **Screen recording** (⌥⇧7): drag an area, click to record the whole screen, or press Space to pick a window.
   A countdown of 3, 5 or 10 seconds (or none) comes first. A Liquid Glass bar shows the timer with Pause and Stop,
@@ -70,14 +72,17 @@ TrimShot (fullscreen / area / window); switching it off gives them back to macOS
   - Blurred or pixelated areas to hide private content, as many as you need, even at the same time. Draw each one
     on a frame of the video, and turn on Follow content to make it move with what it hides.
   - Trim the start and the end with the handles under the preview.
-  - Background gradient or colour, padding, rounded corners, shadow.
+  - Background gradient or colour, padding, rounded corners, shadow. Turn off Show background to let the video fill
+    the frame: rounded corners stay transparent in MOV and GIF.
   - Redrawn cursor with smoothed movement, adjustable size and opacity, and a circle on every click.
   - Camera as a bubble or a rectangle in a corner, with size control.
   - Keys you press, all of them or shortcuts only, with adjustable position, size and opacity.
   - Space plays and pauses, ← and → step one frame, Delete removes the selected zoom or blur.
   - Export to MP4 (H.264), MOV (HEVC) or GIF: Export (⌘E) writes to your recordings folder, Copy puts the file on the
     clipboard, Export Video… (⇧⌘S) asks where. Save Project… can export the video next to the project in the same
-    step. The default format is in Settings › Recording.
+    step. Format and compression sit at the top left of the editor, and their defaults are in Settings › Recording.
+  - Compression: None keeps the highest quality; Balanced re-encodes at 30 fps with a lighter bit rate; Strong also
+    scales down to 1920 pixels. GIFs get smaller and use fewer frames per second.
 - **Languages**: English and French.
 
 ## Permissions

@@ -199,6 +199,16 @@ struct ScreenshotSettingsView: View {
                     ForEach(ImageFormat.allCases) { Text($0.label).tag($0) }
                 }
                 FileNameField(template: $settings.screenshotNameFormat, fallback: FileNameTemplate.screenshotDefault)
+                Toggle(isOn: $settings.compressScreenshots) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Compress screenshots")
+                        Text("Saves PNGs with an 8-bit palette: lossless up to 256 colors, often 65 to 75 % smaller.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .disabled(settings.imageFormat != .png)
                 Toggle("Show in Finder after saving", isOn: $settings.showScreenshotsInFinder)
                 Button("Reset to Downloads") { settings.saveDirectory = AppSettings.defaultDirectory }
             }
@@ -258,6 +268,12 @@ struct RecordingSettingsView: View {
                 }
                 Picker("Export format", selection: $settings.videoFormat) {
                     ForEach(VideoFormat.allCases) { Text($0.label).tag($0) }
+                }
+                Picker(selection: $settings.videoCompression) {
+                    ForEach(VideoCompression.allCases) { Text($0.label).tag($0) }
+                } label: {
+                    Text("Compression")
+                    Text(settings.videoCompression.summary)
                 }
                 FileNameField(template: $settings.recordingNameFormat, fallback: FileNameTemplate.recordingDefault)
                 Toggle("Show in Finder after exporting", isOn: $settings.showRecordingsInFinder)
