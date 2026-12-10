@@ -4,11 +4,33 @@ import UniformTypeIdentifiers
 enum ImageFormat: String, CaseIterable, Identifiable {
     case png
     case jpeg
+    case webp
 
     var id: String { rawValue }
-    var label: String { self == .png ? "PNG" : "JPEG" }
-    var fileExtension: String { self == .png ? "png" : "jpg" }
-    var utType: UTType { self == .png ? .png : .jpeg }
+
+    var label: String {
+        switch self {
+        case .png: "PNG"
+        case .jpeg: "JPEG"
+        case .webp: "WebP"
+        }
+    }
+
+    var fileExtension: String {
+        switch self {
+        case .png: "png"
+        case .jpeg: "jpg"
+        case .webp: "webp"
+        }
+    }
+
+    var utType: UTType {
+        switch self {
+        case .png: .png
+        case .jpeg: .jpeg
+        case .webp: .webP
+        }
+    }
 }
 
 final class AppSettings: ObservableObject {

@@ -10,6 +10,7 @@ enum ImageExporter {
     }
 
     static func encode(_ image: CGImage, scale: CGFloat, format: ImageFormat) -> Data? {
+        if format == .webp { return WebPEncoder.encode(image) }
         let data = NSMutableData()
         guard let dest = CGImageDestinationCreateWithData(data, format.utType.identifier as CFString, 1, nil) else { return nil }
         var props: [CFString: Any] = [
