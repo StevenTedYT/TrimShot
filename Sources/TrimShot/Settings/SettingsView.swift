@@ -269,6 +269,12 @@ struct RecordingSettingsView: View {
                 Picker("Export format", selection: $settings.videoFormat) {
                     ForEach(VideoFormat.allCases) { Text($0.label).tag($0) }
                 }
+                Picker(selection: $settings.videoCompression) {
+                    ForEach(VideoCompression.allCases) { Text($0.label).tag($0) }
+                } label: {
+                    Text("Compression")
+                    Text(settings.videoCompression.summary)
+                }
                 FileNameField(template: $settings.recordingNameFormat, fallback: FileNameTemplate.recordingDefault)
                 Toggle("Show in Finder after exporting", isOn: $settings.showRecordingsInFinder)
                 Button("Reset to Downloads") { settings.recordingDirectory = AppSettings.defaultDirectory }

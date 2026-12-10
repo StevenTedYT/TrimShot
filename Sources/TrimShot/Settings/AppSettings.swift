@@ -46,6 +46,10 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(imageFormat.rawValue, forKey: Keys.imageFormat) }
     }
 
+    @Published var videoCompression: VideoCompression {
+        didSet { defaults.set(videoCompression.rawValue, forKey: Keys.videoCompression) }
+    }
+
     @Published var compressScreenshots: Bool {
         didSet { defaults.set(compressScreenshots, forKey: Keys.compressScreenshots) }
     }
@@ -151,6 +155,7 @@ final class AppSettings: ObservableObject {
         static let imageFormat = "imageFormat"
         static let playSound = "playSound"
         static let compressScreenshots = "compressScreenshots"
+        static let videoCompression = "videoCompression"
         static let autoClose = "autoCloseSeconds"
         static let recordingDirectory = "recordingDirectory"
         static let recordSystemAudio = "recordSystemAudio"
@@ -200,6 +205,7 @@ final class AppSettings: ObservableObject {
             ?? ((defaults.object(forKey: Keys.recordingCountdown) as? Bool ?? true) ? 3 : 0)
         imageFormat = ImageFormat(rawValue: defaults.string(forKey: Keys.imageFormat) ?? "") ?? .png
         compressScreenshots = defaults.bool(forKey: Keys.compressScreenshots)
+        videoCompression = VideoCompression(rawValue: defaults.string(forKey: Keys.videoCompression) ?? "") ?? .off
         playSound = defaults.object(forKey: Keys.playSound) as? Bool ?? true
         autoCloseSeconds = defaults.object(forKey: Keys.autoClose) as? Int ?? 0
         if let data = defaults.data(forKey: Keys.hotKeys),

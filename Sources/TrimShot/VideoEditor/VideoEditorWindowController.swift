@@ -143,6 +143,7 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate, N
         guard let path = ProcessInfo.processInfo.environment["TRIMSHOT_VIDEO_SNAPSHOT"] else { return }
         if let seek = ProcessInfo.processInfo.environment["TRIMSHOT_VIDEO_SEEK"].flatMap(Double.init) { doc.seek(to: seek) }
         Task { @MainActor in
+            if ProcessInfo.processInfo.environment["TRIMSHOT_VIDEO_NO_BACKGROUND"] != nil { doc.edits.showsBackground = false }
             if ProcessInfo.processInfo.environment["TRIMSHOT_VIDEO_TRACK"] != nil, let blur = doc.edits.blurs.first {
                 doc.selectedBlur = blur.id
                 doc.setTracking(true)
@@ -158,11 +159,19 @@ final class VideoEditorWindowController: NSWindowController, NSWindowDelegate, N
             try? await Task.sleep(for: .seconds(1))
             NSLog("TrimShot debug: snapshot active=\(NSApp.isActive)")
             await snapshotWindow(window, to: path)
-            for format in (ProcessInfo.processInfo.environment["TRIMSHOT_VIDEO_EXPORT"] ?? "").split(separator: ",") {
+            let environment = ProcessInfo.processInfo.environment
+            let compressions = (environment["TRIMSHOT_VIDEO_COMPRESSION"] ?? "off").split(separator: ",")
+                .compactMap { VideoCompression(rawValue: String($0)) }
+            for format in (environment["TRIMSHOT_VIDEO_EXPORT"] ?? "").split(separator: ",") {
                 guard let format = VideoFormat(rawValue: String(format)) else { continue }
                 AppSettings.shared.videoFormat = format
-                doc.export(to: .folder)
-                while doc.exportProgress != nil { try? await Task.sleep(for: .milliseconds(200)) }
+                for compression in compressions {
+                    AppSettings.shared.videoCompression = compression
+                    let started = Date()
+                    doc.export(to: .folder)
+                    while doc.exportProgress != nil { try? await Task.sleep(for: .milliseconds(200)) }
+                    NSLog("TrimShot debug: exported \(format.rawValue) \(compression.rawValue) in \(Date().timeIntervalSince(started))s")
+                }
             }
         }
     }

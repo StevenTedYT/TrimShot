@@ -400,6 +400,16 @@
         }
       }
     },
+    "Balanced": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Équilibrée"
+          }
+        }
+      }
+    },
     "Blue": {
       "localizations": {
         "fr": {
@@ -748,6 +758,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Compresser"
+          }
+        }
+      }
+    },
+    "Compress screenshots": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compresser les captures"
+          }
+        }
+      }
+    },
+    "Compression": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compression"
           }
         }
       }
@@ -1333,6 +1363,16 @@
         }
       }
     },
+    "Highest quality, largest file.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualité maximale, fichier le plus lourd."
+          }
+        }
+      }
+    },
     "Highlight Text": {
       "localizations": {
         "fr": {
@@ -1551,6 +1591,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucun texte ni QR code trouvé"
+          }
+        }
+      }
+    },
+    "None": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune"
           }
         }
       }
@@ -2195,6 +2245,16 @@
         }
       }
     },
+    "Same size, 30 frames per second, a lighter bit rate.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Même taille, 30 images par seconde, un débit plus léger."
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "fr": {
@@ -2281,6 +2341,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enregistré dans %@"
+          }
+        }
+      }
+    },
+    "Saves PNGs with an 8-bit palette: lossless up to 256 colors, often 65 to 75 % smaller.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistre les PNG avec une palette 8 bits : sans perte jusqu'à 256 couleurs, souvent 65 à 75 % plus légers."
           }
         }
       }
@@ -2535,6 +2605,16 @@
         }
       }
     },
+    "Show background": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afficher le fond"
+          }
+        }
+      }
+    },
     "Show camera": {
       "localizations": {
         "fr": {
@@ -2692,6 +2772,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Arrêter l’enregistrement"
+          }
+        }
+      }
+    },
+    "Strong": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forte"
           }
         }
       }
@@ -2862,6 +2952,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Le fichier vidéo n’a pas pu être écrit."
+          }
+        }
+      }
+    },
+    "The video fills the frame, and rounded corners stay transparent.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La vidéo remplit l'image, et les coins arrondis restent transparents."
+          }
+        }
+      }
+    },
+    "The video fills the frame. MP4 has no transparency, so rounded corners turn black: choose MOV or GIF to keep them transparent.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La vidéo remplit l'image. Le MP4 ne gère pas la transparence, les coins arrondis deviennent noirs : choisissez MOV ou GIF pour les garder transparents."
           }
         }
       }
@@ -3098,6 +3208,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Annuler (⌘Z)"
+          }
+        }
+      }
+    },
+    "Up to 1920 pixels wide, 30 frames per second, smallest file.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jusqu'à 1920 pixels de large, 30 images par seconde, fichier le plus léger."
           }
         }
       }
