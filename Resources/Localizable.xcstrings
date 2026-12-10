@@ -622,6 +622,46 @@
         }
       }
     },
+    "Check for Updates": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher les mises à jour"
+          }
+        }
+      }
+    },
+    "Check for Updates…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher les mises à jour…"
+          }
+        }
+      }
+    },
+    "Check for updates automatically": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher les mises à jour automatiquement"
+          }
+        }
+      }
+    },
+    "Checking for updates…": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recherche de mises à jour…"
+          }
+        }
+      }
+    },
     "Choose": {
       "localizations": {
         "fr": {
@@ -822,6 +862,16 @@
         }
       }
     },
+    "Couldn’t check for updates. Check your connection and try again.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de rechercher les mises à jour. Vérifiez votre connexion et réessayez."
+          }
+        }
+      }
+    },
     "Countdown": {
       "localizations": {
         "fr": {
@@ -958,6 +1008,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ne pas enregistrer"
+          }
+        }
+      }
+    },
+    "Download TrimShot %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger TrimShot %@"
           }
         }
       }
@@ -1443,6 +1503,16 @@
         }
       }
     },
+    "Last checked %@": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dernière vérification %@"
+          }
+        }
+      }
+    },
     "Lets the editor show the keys you press and zoom where you type. Shortcuts only keeps keys pressed with ⌘, ⌃ or ⌥, so typed text is never stored. Passwords are never recorded.": {
       "localizations": {
         "fr": {
@@ -1551,6 +1621,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aucun texte ni QR code trouvé"
+          }
+        }
+      }
+    },
+    "Not checked yet": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore vérifié"
           }
         }
       }
@@ -3012,6 +3092,16 @@
         }
       }
     },
+    "TrimShot is up to date": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TrimShot est à jour"
+          }
+        }
+      }
+    },
     "TrimShot needs Screen Recording access to capture your screen. Enable TrimShot in System Settings → Privacy & Security → Screen & System Audio Recording, then relaunch the app.": {
       "localizations": {
         "fr": {
@@ -3102,6 +3192,26 @@
         }
       }
     },
+    "Update": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mettre à jour"
+          }
+        }
+      }
+    },
+    "Updates": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mises à jour"
+          }
+        }
+      }
+    },
     "Use {date}, {time}, {year}, {month}, {day}, {hour}, {minute} and {second}.": {
       "localizations": {
         "fr": {
@@ -3123,6 +3233,16 @@
       }
     },
     "Version": {},
+    "Version %@ is available": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La version %@ est disponible"
+          }
+        }
+      }
+    },
     "Vertical": {
       "localizations": {
         "fr": {
