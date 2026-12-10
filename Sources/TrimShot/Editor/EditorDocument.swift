@@ -38,7 +38,7 @@ final class EditorDocument: ObservableObject {
     @Published var showsInspector = true
 
     // File size & compression
-    @Published var compressEnabled = false { didSet { scheduleSizeUpdate(immediately: true) } }
+    @Published var compressEnabled = AppSettings.shared.compressScreenshots { didSet { scheduleSizeUpdate(immediately: true) } }
     @Published private(set) var originalBytes: Int?
     @Published private(set) var compressedBytes: Int?
     @Published private(set) var isMeasuring = false

@@ -26,8 +26,12 @@ enum ImageExporter {
     @discardableResult
     static func save(_ image: CGImage, scale: CGFloat, directory: URL? = nil) throws -> URL {
         let format = AppSettings.shared.imageFormat
-        guard let data = encode(image, scale: scale, format: format) else {
+        guard var data = encode(image, scale: scale, format: format) else {
             throw NSError(domain: "TrimShot", code: 1, userInfo: [NSLocalizedDescriptionKey: "Could not encode image"])
+        }
+        if format == .png, AppSettings.shared.compressScreenshots,
+           let compressed = ImageCompressor.palettePNG(image, scale: scale)?.data, compressed.count < data.count {
+            data = compressed
         }
         return try save(data: data, format: format, directory: directory)
     }
