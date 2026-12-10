@@ -78,6 +78,9 @@ TrimShot (fullscreen / area / window); switching it off gives them back to macOS
   - Export to MP4 (H.264), MOV (HEVC) or GIF: Export (⌘E) writes to your recordings folder, Copy puts the file on the
     clipboard, Export Video… (⇧⌘S) asks where. Save Project… can export the video next to the project in the same
     step. The default format is in Settings › Recording.
+- **Updates**: Settings › General compares your version with the one on the `main` branch on GitHub and says
+  whether TrimShot is up to date. Update opens the project on GitHub, Check for Updates checks again. TrimShot checks
+  once a day on its own, which can be turned off. Also in the app menu.
 - **Languages**: English and French.
 
 ## Permissions
