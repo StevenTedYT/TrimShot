@@ -1,33 +1,10 @@
 import AppKit
 import Foundation
 
-struct Release: Decodable, Equatable {
-    struct Asset: Decodable, Equatable {
-        let name: String
-        let browserDownloadURL: URL
-
-        enum CodingKeys: String, CodingKey {
-            case name
-            case browserDownloadURL = "browser_download_url"
-        }
-    }
-
-    let tagName: String
-    let htmlURL: URL
-    let assets: [Asset]
-
-    enum CodingKeys: String, CodingKey {
-        case tagName = "tag_name"
-        case htmlURL = "html_url"
-        case assets
-    }
-
-    var version: String { tagName.hasPrefix("v") ? String(tagName.dropFirst()) : tagName }
-
-    var downloadURL: URL {
-        assets.first { $0.name.hasSuffix(".dmg") }?.browserDownloadURL
-            ?? assets.first { $0.name.hasSuffix(".zip") }?.browserDownloadURL
-            ?? htmlURL
+enum RemoteVersion {
+    static func parse(infoPlist data: Data) -> String? {
+        let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any]
+        return plist?["CFBundleShortVersionString"] as? String
     }
 }
 
@@ -56,14 +33,15 @@ final class UpdateChecker: ObservableObject {
         case idle
         case checking
         case upToDate
-        case available(Release)
+        case available(String)
         case failed
     }
 
     @Published private(set) var state: State = .idle
     @Published private(set) var lastCheck: Date?
 
-    static let releasesURL = URL(string: "https://api.github.com/repos/StevenTedYT/TrimShot/releases/latest")!
+    static let versionURL = URL(string: "https://raw.githubusercontent.com/StevenTedYT/TrimShot/main/Resources/Info.plist")!
+    static let projectURL = URL(string: "https://github.com/StevenTedYT/TrimShot")!
     private static let lastCheckKey = "lastUpdateCheck"
     private static let interval: TimeInterval = 24 * 60 * 60
 
@@ -85,16 +63,16 @@ final class UpdateChecker: ObservableObject {
         guard state != .checking else { return }
         state = .checking
         var request = URLRequest(url: Self.sourceURL)
-        request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         request.setValue("TrimShot", forHTTPHeaderField: "User-Agent")
+        request.cachePolicy = .reloadIgnoringLocalCacheData
         request.timeoutInterval = 15
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
                 throw URLError(.badServerResponse)
             }
-            let release = try JSONDecoder().decode(Release.self, from: data)
-            state = VersionNumber.isNewer(release.version, than: currentVersion) ? .available(release) : .upToDate
+            guard let latest = RemoteVersion.parse(infoPlist: data) else { throw URLError(.cannotParseResponse) }
+            state = VersionNumber.isNewer(latest, than: currentVersion) ? .available(latest) : .upToDate
             lastCheck = Date()
             UserDefaults.standard.set(lastCheck, forKey: Self.lastCheckKey)
         } catch {
@@ -103,8 +81,7 @@ final class UpdateChecker: ObservableObject {
     }
 
     func openUpdate() {
-        guard case .available(let release) = state else { return }
-        NSWorkspace.shared.open(release.downloadURL)
+        NSWorkspace.shared.open(Self.projectURL)
     }
 
     private static var sourceURL: URL {
@@ -113,6 +90,6 @@ final class UpdateChecker: ObservableObject {
             return override
         }
         #endif
-        return releasesURL
+        return versionURL
     }
 }

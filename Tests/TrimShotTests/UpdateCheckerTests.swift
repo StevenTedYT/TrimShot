@@ -16,25 +16,19 @@ final class UpdateCheckerTests: XCTestCase {
         XCTAssertFalse(VersionNumber.isNewer("1.2.0-beta", than: "1.2.0"))
     }
 
-    private func release(_ assets: String) throws -> Release {
-        let json = """
-        {"tag_name": "v1.3.0", "html_url": "https://github.com/StevenTedYT/TrimShot/releases/tag/v1.3.0",
-         "assets": [\(assets)], "body": "Notes"}
-        """
-        return try JSONDecoder().decode(Release.self, from: Data(json.utf8))
+    func testVersionIsReadFromInfoPlist() throws {
+        let plist = try PropertyListSerialization.data(
+            fromPropertyList: ["CFBundleShortVersionString": "1.3.0", "CFBundleVersion": "4"], format: .xml, options: 0)
+        XCTAssertEqual(RemoteVersion.parse(infoPlist: plist), "1.3.0")
     }
 
-    func testReleaseIsDecodedAndTheTagLosesItsPrefix() throws {
-        let r = try release("")
-        XCTAssertEqual(r.version, "1.3.0")
-        XCTAssertEqual(r.downloadURL.absoluteString, "https://github.com/StevenTedYT/TrimShot/releases/tag/v1.3.0")
+    func testUnreadableInfoPlistGivesNoVersion() {
+        XCTAssertNil(RemoteVersion.parse(infoPlist: Data("404: Not Found".utf8)))
     }
 
-    func testDiskImageIsPreferredOverZip() throws {
-        let r = try release("""
-        {"name": "TrimShot.zip", "browser_download_url": "https://example.com/TrimShot.zip"},
-        {"name": "TrimShot.dmg", "browser_download_url": "https://example.com/TrimShot.dmg"}
-        """)
-        XCTAssertEqual(r.downloadURL.lastPathComponent, "TrimShot.dmg")
+    func testTheProjectInfoPlistHasAVersion() throws {
+        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Resources/Info.plist")
+        XCTAssertNotNil(RemoteVersion.parse(infoPlist: try Data(contentsOf: url)))
     }
 }

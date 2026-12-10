@@ -357,14 +357,14 @@ struct UpdateSection: View {
             } icon: {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
             }
-        case .available(let release):
+        case .available(let latest):
             LabeledContent {
                 Button("Update") { updates.openUpdate() }
                     .buttonStyle(.borderedProminent)
-                    .help(Text("Download TrimShot \(release.version)"))
+                    .help(Text("Open TrimShot on GitHub"))
             } label: {
                 Label {
-                    Text("Version \(release.version) is available")
+                    Text("Version \(latest) is available")
                 } icon: {
                     Image(systemName: "arrow.down.circle.fill").foregroundStyle(.tint)
                 }
