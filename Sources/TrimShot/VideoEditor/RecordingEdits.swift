@@ -66,6 +66,7 @@ struct RecordingEdits: Codable, Equatable {
 
     var trimStart: Double = 0
     var trimEnd: Double?
+    var showsBackground = true
     var background = BackgroundStyle.presets[0]
     var padding = 0.08
     var cornerRadius = 0.02
@@ -118,6 +119,7 @@ extension RecordingEdits {
         let d = RecordingEdits()
         trimStart = try c.decodeIfPresent(Double.self, forKey: .trimStart) ?? d.trimStart
         trimEnd = try c.decodeIfPresent(Double.self, forKey: .trimEnd)
+        showsBackground = try c.decodeIfPresent(Bool.self, forKey: .showsBackground) ?? d.showsBackground
         background = try c.decodeIfPresent(BackgroundStyle.self, forKey: .background) ?? d.background
         padding = try c.decodeIfPresent(Double.self, forKey: .padding) ?? d.padding
         cornerRadius = try c.decodeIfPresent(Double.self, forKey: .cornerRadius) ?? d.cornerRadius

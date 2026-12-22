@@ -9,6 +9,8 @@ struct VideoEditorView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            ExportOptionsBar()
+            Divider()
             PlayerRepresentable(player: doc.player)
                 .frame(minHeight: 240)
                 .padding(16)
@@ -147,11 +149,6 @@ struct VideoTimeline: View {
                 Text("Trimmed length \(formatTime(doc.trimEnd - doc.edits.trimStart))")
                     .font(.callout.monospacedDigit())
                     .foregroundStyle(.secondary)
-                Picker("Export format", selection: $settings.videoFormat) {
-                    ForEach(VideoFormat.allCases) { Text($0.label).tag($0) }
-                }
-                .pickerStyle(.menu)
-                .fixedSize()
             }
             TrimTrack(doc: doc)
                 .frame(height: 44)
@@ -332,8 +329,32 @@ struct SegmentTrack<Item: TimelineSegment>: View {
     }
 }
 
+/// Format and compression used by Export, Copy and Export…, kept at the top left of the editor.
+struct ExportOptionsBar: View {
+    @ObservedObject private var settings = AppSettings.shared
+
+    var body: some View {
+        HStack(spacing: 16) {
+            Picker("Export format", selection: $settings.videoFormat) {
+                ForEach(VideoFormat.allCases) { Text($0.label).tag($0) }
+            }
+            .fixedSize()
+            Picker("Compression", selection: $settings.videoCompression) {
+                ForEach(VideoCompression.allCases) { Text($0.label).tag($0) }
+            }
+            .fixedSize()
+            .help(Text(settings.videoCompression.summary))
+            Spacer(minLength: 0)
+        }
+        .pickerStyle(.menu)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+    }
+}
+
 struct VideoInspector: View {
     @ObservedObject var doc: VideoEditorDocument
+    @ObservedObject private var settings = AppSettings.shared
 
     var body: some View {
         Form {
@@ -371,6 +392,15 @@ struct VideoInspector: View {
             }
 
             Section("Background") {
+                Toggle("Show background", isOn: $doc.edits.showsBackground)
+                if !doc.edits.showsBackground {
+                    Text(settings.videoFormat == .mp4
+                         ? "The video fills the frame. MP4 has no transparency, so rounded corners turn black: choose MOV or GIF to keep them transparent."
+                         : "The video fills the frame, and rounded corners stay transparent.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 LazyVGrid(columns: Array(repeating: GridItem(.fixed(32), spacing: 10), count: 6), spacing: 10) {
                     ForEach(Array(BackgroundStyle.presets.enumerated()), id: \.offset) { index, style in
                         Button {
@@ -389,14 +419,19 @@ struct VideoInspector: View {
                         .accessibilityAddTraits(doc.edits.background == style ? .isSelected : [])
                     }
                 }
+                .disabled(!doc.edits.showsBackground)
                 ColorPicker("Top color", selection: colorBinding(\.background.top), supportsOpacity: false)
+                    .disabled(!doc.edits.showsBackground)
                 ColorPicker("Bottom color", selection: colorBinding(\.background.bottom), supportsOpacity: false)
+                    .disabled(!doc.edits.showsBackground)
             }
 
             Section("Frame") {
                 Slider(value: $doc.edits.padding, in: 0...0.2) { Text("Padding") }
+                    .disabled(!doc.edits.showsBackground)
                 Slider(value: $doc.edits.cornerRadius, in: 0...0.06) { Text("Corners") }
                 Slider(value: $doc.edits.shadow, in: 0...1) { Text("Shadow") }
+                    .disabled(!doc.edits.showsBackground)
             }
 
             if doc.hasWebcam {

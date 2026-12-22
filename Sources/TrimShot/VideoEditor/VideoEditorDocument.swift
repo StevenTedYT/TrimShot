@@ -101,9 +101,9 @@ final class VideoEditorDocument: ObservableObject {
                                    sourceSize: size, duration: duration, events: events)
     }
 
-    func videoComposition(renderSize: CGSize) -> AVVideoComposition {
+    func videoComposition(renderSize: CGSize, frameRate: Int32 = 60) -> AVVideoComposition {
         composer.videoComposition(trackID: trackID, webcamTrackID: webcamTrackID, duration: assetDuration,
-                                  renderSize: renderSize)
+                                  renderSize: renderSize, frameRate: frameRate)
     }
 
     private init(folder: URL, asset: AVAsset, trackID: CMPersistentTrackID, webcamTrackID: CMPersistentTrackID?,
@@ -190,7 +190,7 @@ final class VideoEditorDocument: ObservableObject {
     func export(to destination: ExportDestination) {
         guard exportTask == nil else { return }
         if isPlaying { togglePlay() }
-        let format = AppSettings.shared.videoFormat
+        let format = AppSettings.shared.videoFormat, compression = AppSettings.shared.videoCompression
         let url: URL
         switch destination {
         case .folder:
@@ -211,7 +211,7 @@ final class VideoEditorDocument: ObservableObject {
                 exportTask = nil
             }
             do {
-                try await VideoExporter.export(self, as: format, to: url) { [weak self] in self?.exportProgress = $0 }
+                try await VideoExporter.export(self, as: format, compression: compression, to: url) { [weak self] in self?.exportProgress = $0 }
                 finishExport(url, destination: destination)
             } catch is CancellationError {
                 try? FileManager.default.removeItem(at: url)
