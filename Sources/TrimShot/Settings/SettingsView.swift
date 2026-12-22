@@ -136,12 +136,9 @@ struct GeneralSettingsView: View {
                 }
             }
 
+            UpdateSection(version: Self.version)
+
             Section {
-                LabeledContent("Version") {
-                    Text(Self.version)
-                        .monospacedDigit()
-                        .textSelection(.enabled)
-                }
                 LabeledContent("Made by") {
                     HStack(spacing: 4) {
                         Link("StevenTed", destination: URL(string: "https://github.com/StevenTedYT")!)
@@ -316,6 +313,72 @@ struct RecordingSettingsView: View {
             }
         }
         .scrollingSettingsPane()
+    }
+}
+
+struct UpdateSection: View {
+    let version: String
+    @ObservedObject private var updates = UpdateChecker.shared
+    @ObservedObject private var settings = AppSettings.shared
+
+    var body: some View {
+        Section("Updates") {
+            LabeledContent("Version") {
+                Text(version)
+                    .monospacedDigit()
+                    .textSelection(.enabled)
+            }
+            status
+            Toggle("Check for updates automatically", isOn: $settings.checkForUpdates)
+            HStack {
+                if let lastCheck = updates.lastCheck {
+                    Text("Last checked \(lastCheck.formatted(.relative(presentation: .named)))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Check for Updates") { Task { await updates.check() } }
+                    .disabled(updates.state == .checking)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        switch updates.state {
+        case .checking:
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Checking for updates…")
+            }
+        case .upToDate:
+            Label {
+                Text("TrimShot is up to date")
+            } icon: {
+                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+            }
+        case .available(let latest):
+            LabeledContent {
+                Button("Update") { updates.openUpdate() }
+                    .buttonStyle(.borderedProminent)
+                    .help(Text("Open TrimShot on GitHub"))
+            } label: {
+                Label {
+                    Text("Version \(latest) is available")
+                } icon: {
+                    Image(systemName: "arrow.down.circle.fill").foregroundStyle(.tint)
+                }
+            }
+        case .failed:
+            Label {
+                Text("Couldn’t check for updates. Check your connection and try again.")
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            }
+        case .idle:
+            Text("Not checked yet").foregroundStyle(.secondary)
+        }
     }
 }
 

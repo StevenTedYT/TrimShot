@@ -14,6 +14,10 @@ enum MainMenuBuilder {
         // App menu
         let appMenu = NSMenu()
         appMenu.addItem(withTitle: String(localized: "About TrimShot"), action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        let updates = NSMenuItem(title: String(localized: "Check for Updates…"),
+                                 action: #selector(AppDelegate.checkForUpdates(_:)), keyEquivalent: "")
+        updates.target = appTarget
+        appMenu.addItem(updates)
         appMenu.addItem(.separator())
         let settings = NSMenuItem(title: String(localized: "Settings…"), action: #selector(AppDelegate.openSettings(_:)), keyEquivalent: ",")
         settings.target = appTarget

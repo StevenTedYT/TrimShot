@@ -24,6 +24,10 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(imageFormat.rawValue, forKey: Keys.imageFormat) }
     }
 
+    @Published var checkForUpdates: Bool {
+        didSet { defaults.set(checkForUpdates, forKey: Keys.checkForUpdates) }
+    }
+
     @Published var playSound: Bool {
         didSet { defaults.set(playSound, forKey: Keys.playSound) }
     }
@@ -124,6 +128,7 @@ final class AppSettings: ObservableObject {
         static let saveDirectory = "saveDirectory"
         static let imageFormat = "imageFormat"
         static let playSound = "playSound"
+        static let checkForUpdates = "checkForUpdates"
         static let autoClose = "autoCloseSeconds"
         static let recordingDirectory = "recordingDirectory"
         static let recordSystemAudio = "recordSystemAudio"
@@ -172,6 +177,7 @@ final class AppSettings: ObservableObject {
         countdownSeconds = defaults.object(forKey: Keys.countdownSeconds) as? Int
             ?? ((defaults.object(forKey: Keys.recordingCountdown) as? Bool ?? true) ? 3 : 0)
         imageFormat = ImageFormat(rawValue: defaults.string(forKey: Keys.imageFormat) ?? "") ?? .png
+        checkForUpdates = defaults.object(forKey: Keys.checkForUpdates) as? Bool ?? true
         playSound = defaults.object(forKey: Keys.playSound) as? Bool ?? true
         autoCloseSeconds = defaults.object(forKey: Keys.autoClose) as? Int ?? 0
         if let data = defaults.data(forKey: Keys.hotKeys),

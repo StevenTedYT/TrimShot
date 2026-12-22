@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var hotKeyObserver: AnyCancellable?
     private var recordingObserver: AnyCancellable?
     private var recordingTimer: Timer?
+    private var updateTimer: Timer?
 
     static func main() {
         let app = NSApplication.shared
@@ -36,6 +37,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             .sink { [weak self] _ in self?.recordingStateChanged() }
         Permissions.requestScreenRecordingIfNeeded()
         LaunchAtLogin.enableOnFirstLaunch()
+        UpdateChecker.shared.checkInBackgroundIfDue()
+        updateTimer = Timer.scheduledTimer(withTimeInterval: 6 * 60 * 60, repeats: true) { _ in
+            MainActor.assumeIsolated { UpdateChecker.shared.checkInBackgroundIfDue() }
+        }
         #if DEBUG
         if let look = ProcessInfo.processInfo.environment["TRIMSHOT_APPEARANCE"] { NSApp.appearance = NSAppearance(named: look == "dark" ? .darkAqua : .aqua) }
         writeSettingsSnapshotIfRequested()
@@ -241,6 +246,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func openSettings(_ sender: Any?) {
         SettingsWindowController.shared.show()
+    }
+
+    @objc func checkForUpdates(_ sender: Any?) {
+        SettingsWindowController.shared.show(pane: .general)
+        Task { await UpdateChecker.shared.check() }
     }
 
     @objc func openShortcutSettings(_ sender: Any?) {
