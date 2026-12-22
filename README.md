@@ -83,6 +83,9 @@ TrimShot (fullscreen / area / window); switching it off gives them back to macOS
     step. Format and compression sit at the top left of the editor, and their defaults are in Settings › Recording.
   - Compression: None keeps the highest quality; Balanced re-encodes at 30 fps with a lighter bit rate; Strong also
     scales down to 1920 pixels. GIFs get smaller and use fewer frames per second.
+- **Updates**: Settings › General compares your version with the one on the `main` branch on GitHub and says
+  whether TrimShot is up to date. Update opens the project on GitHub, Check for Updates checks again. TrimShot checks
+  once a day on its own, which can be turned off. Also in the app menu.
 - **Languages**: English and French.
 
 ## Permissions

@@ -54,6 +54,10 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(compressScreenshots, forKey: Keys.compressScreenshots) }
     }
 
+    @Published var checkForUpdates: Bool {
+        didSet { defaults.set(checkForUpdates, forKey: Keys.checkForUpdates) }
+    }
+
     @Published var playSound: Bool {
         didSet { defaults.set(playSound, forKey: Keys.playSound) }
     }
@@ -156,6 +160,7 @@ final class AppSettings: ObservableObject {
         static let playSound = "playSound"
         static let compressScreenshots = "compressScreenshots"
         static let videoCompression = "videoCompression"
+        static let checkForUpdates = "checkForUpdates"
         static let autoClose = "autoCloseSeconds"
         static let recordingDirectory = "recordingDirectory"
         static let recordSystemAudio = "recordSystemAudio"
@@ -206,6 +211,7 @@ final class AppSettings: ObservableObject {
         imageFormat = ImageFormat(rawValue: defaults.string(forKey: Keys.imageFormat) ?? "") ?? .png
         compressScreenshots = defaults.bool(forKey: Keys.compressScreenshots)
         videoCompression = VideoCompression(rawValue: defaults.string(forKey: Keys.videoCompression) ?? "") ?? .off
+        checkForUpdates = defaults.object(forKey: Keys.checkForUpdates) as? Bool ?? true
         playSound = defaults.object(forKey: Keys.playSound) as? Bool ?? true
         autoCloseSeconds = defaults.object(forKey: Keys.autoClose) as? Int ?? 0
         if let data = defaults.data(forKey: Keys.hotKeys),
